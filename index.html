@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Growth Suite</title>
+<style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Growth Suite</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f27;--mu:#667085;--bd:#e3e6eb;--ac:#4f46e5;--ok:#16a34a;--wn:#d97706;--er:#dc2626}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#181b22;--tx:#e8eaee;--mu:#98a2b3;--bd:#2a2f3a;--ac:#818cf8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1115;--card:#181b22;--tx:#e8eaee;--mu:#98a2b3;--bd:#2a2f3a;--ac:#818cf8;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--bd);padding:16px;position:sticky;top:0;height:100vh;overflow:auto}
+main{padding:20px;max-width:1100px;width:100%}
+h1{font-size:18px;margin:0 0 12px}h2{font-size:16px;margin:0 0 8px}h3{font-size:14px;margin:14px 0 6px}
+.biz{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;cursor:pointer;margin-bottom:4px}
+.biz:hover{background:var(--bg)}.biz.on{background:var(--ac);color:#fff}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tab{padding:7px 14px;border:1px solid var(--bd);border-radius:20px;background:var(--card);cursor:pointer;color:var(--tx)}
+.tab.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--mu);margin:8px 0 2px}
+input,textarea,select{width:100%;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:90px;resize:vertical;font-family:ui-monospace,monospace;font-size:12.5px}
+button{padding:7px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}button:hover{opacity:.88}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.mu{color:var(--mu);font-size:12px}.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--ac)}
+.chk{display:flex;gap:8px;padding:4px 0;align-items:flex-start}.chk input{width:auto;margin-top:3px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--bd);padding:5px 6px;text-align:left}
+.pass{color:var(--ok)}.warn{color:var(--wn)}.fail{color:var(--er)}.big{font-size:28px;font-weight:700}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;background:var(--bg);border:1px solid var(--bd);font-size:12px;margin:2px}
+@media(max-width:760px){.app{grid-template-columns:1fr}aside{position:static;height:auto}}
+#rpt{background:#fff;color:#111;border:1px solid var(--bd);border-radius:12px;padding:32px;font-family:Georgia,serif}#rpt h2{font:600 16px system-ui;margin:18px 0 8px}#rpt td,#rpt th{border-color:#ddd}.rbar{height:10px;background:#eee;border-radius:6px;overflow:hidden}
+@media print{aside,.tabs,h1.top,.noprint{display:none!important}.app{display:block}main{padding:0;max-width:none}body{background:#fff}#rpt{border:0;padding:0}.rsec{break-inside:avoid}}
+.app>*{min-width:0}.card,#rpt{overflow-x:auto}.kb{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.tk{border:1px solid var(--bd);border-radius:8px;padding:8px;margin-bottom:8px;background:var(--bg)}.tk.late{border-color:var(--er)}
+</style></head><body>
+<div class="app">
+<aside>
+ <h1>🚀 Growth Suite</h1>
+ <div id="bizlist"></div>
+ <div class="row"><button class="p" onclick="addBiz()">+ Add business</button></div>
+ <div class="row"><button onclick="exportData()">Export</button><button onclick="$('#imp').click()">Import</button><input id="imp" type="file" accept=".json" hidden onchange="importData(this)"></div>
+ <p class="mu">Free forever. Data stays in your browser (localStorage). Export regularly to back up.</p>
+</aside>
+<main><div id="main"></div></main>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const list=s=>String(s||'').split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const TABS=['Overview','Business','SEO','AEO','GEO','AIO','PPC','SMM','Publish','Local','Reviews','Links','Ranks','Rivals','Data','Tasks','Languages','AI','Report','Sync'];
+const FIELDS=[['name','Business name'],['website','Website (https://…)'],['industry','Industry / niche'],['city','City / service area'],['phone','Phone'],['email','Email'],['address','Street address'],['usp','Unique selling point (short)'],['audience','Target audience'],['budget','Monthly ad budget ($)'],['facebook','Facebook URL'],['instagram','Instagram URL'],['linkedin','LinkedIn URL'],['x','X / Twitter URL'],['youtube','YouTube URL'],['gbp','Google Business Profile URL']];
+const AREAS=[['description','Description (2–3 sentences)'],['services','Services / products (one per line)'],['competitors','Competitors (one per line)'],['keywords','Seed keywords (one per line)'],['voice','Brand voice notes']];
+const CHECKS={
+SEO:['Unique title tags ≤60 chars on every page','Meta descriptions ≤155 chars with a call to action','Exactly one H1 per page, includes primary keyword','HTTPS everywhere, no mixed content','Mobile-friendly, passes Core Web Vitals','XML sitemap submitted to Google Search Console AND Bing Webmaster','Google Business Profile claimed, verified, complete','NAP (name/address/phone) identical across all listings','Dedicated page per service (and per location)','Descriptive alt text on images','Internal links to key pages from related content','LocalBusiness/Organization schema added','Citations in 10+ relevant directories','Review-generation process in place'],
+AEO:['Question-style H2/H3 headings on key pages','Answer-first paragraph (40–60 words) under each question','FAQ section on every service page','FAQPage schema validated','HowTo / step lists for process queries','Definitions in one clear sentence ("X is …")','Comparison tables for "X vs Y" queries','Conversational long-tail queries mapped to pages','Content updated within last 12 months with visible date'],
+GEO:['robots.txt allows OAI-SearchBot, PerplexityBot, Claude-SearchBot, Googlebot','Decision made on training bots (GPTBot, ClaudeBot, Google-Extended, CCBot)','llms.txt published at /llms.txt (optional, low proven impact)','Organization schema with sameAs links to all profiles','Consistent brand facts on LinkedIn, Crunchbase, Wikidata, directories','Third-party mentions: reviews, Reddit, industry sites, press','Original data/stats/case studies others can cite','Named author bios with credentials on content','Bing Webmaster Tools set up (feeds ChatGPT/Copilot)','Monthly prompt tracking in GEO tab'],
+AIO:['Target pages already rank in top 10–20 organically','Self-contained passages that answer without surrounding context','Bullet/numbered lists and tables for scannable answers','Visible freshness: published/updated dates','E-E-A-T: experience, credentials, sources cited','Helpful images/video with descriptive captions','Key content in HTML, not hidden behind JS/tabs','No intrusive interstitials; page loads fast','YouTube video covering main topics'],
+PPC:['Conversion tracking installed and tested','Negative keyword list applied at account level','8+ unique headlines and 3+ descriptions per RSA','Sitelinks, callouts, call and location assets added','Geo-targeting set to "presence" not "interest"','Landing page matches ad message and intent','Daily budget caps and bid strategy chosen','Call tracking number configured','Search-terms report reviewed weekly','Brand campaign separated from non-brand'],
+SMM:['Profiles complete: logo, bio, link, CTA button','Consistent handle and branding on all platforms','3–5 content pillars defined','Posting cadence set (3–5/week minimum)','UTM parameters on every link','Reply to comments/DMs within 24h','Customer reviews/UGC reshared monthly','Analytics reviewed monthly; top 3 posts repeated','Pinned post / highlights show best offer']};
+let S=load();
+function load(){try{const d=JSON.parse(localStorage.getItem('gs')||'null');if(d&&d.businesses)return d}catch(e){}return{businesses:[],active:null,tab:'Overview'}}
+function save(){try{localStorage.setItem('gs',JSON.stringify(S))}catch(e){}if(typeof sbAuto==='function')sbAuto()}
+const cur=()=>S.businesses.find(b=>b.id===S.active);
+function addBiz(){const b={id:uid(),name:'New business',checks:{},faq:'',log:[],pages:'/\n/about\n/contact'};S.businesses.push(b);S.active=b.id;S.tab='Business';save();render()}
+function delBiz(){if(confirm('Delete '+cur().name+'?')){S.businesses=S.businesses.filter(b=>b.id!==S.active);S.active=S.businesses[0]?.id||null;save();render()}}
+function setTab(t){S.tab=t;save();render()}
+function pick(id){S.active=id;save();render()}
+function upd(k,v){cur()[k]=v;save();if(k==='name')renderList()}
+function tog(area,i,v){const b=cur();b.checks[area+i]=v;save();render()}
+function score(b){let t=0,d=0;for(const a in CHECKS)CHECKS[a].forEach((_,i)=>{t++;if(b.checks[a+i])d++});return t?Math.round(d/t*100):0}
+function areaScore(b,a){const t=CHECKS[a].length;return Math.round(CHECKS[a].filter((_,i)=>b.checks[a+i]).length/t*100)}
+function exportData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='growth-suite-backup.json';a.click()}
+function importData(el){const f=el.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.businesses)throw 0;S=d;save();render()}catch(e){alert('Invalid backup file')}})}
+function copy(id){const e=$('#'+id),t=e.value??e.innerText,fb=()=>{try{e.select&&e.select();document.execCommand('copy')}catch(_){}};try{navigator.clipboard.writeText(t).catch(fb)}catch(_){fb()}}
+function out(id,t){$('#'+id).value=t}
+function dl(id,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('#'+id).value]));a.download=name;a.click()}
+function ta(id,rows){return `<textarea id="${id}" style="min-height:${rows||140}px"></textarea><div class="row"><button onclick="copy('${id}')">Copy</button></div>`}
+const clip=(s,n)=>s.length>n?s.slice(0,n-1).trimEnd():s;
+const svc=b=>{const s=list(b.services);return s.length?s:[b.industry||'service']};
+
+function renderList(){$('#bizlist').innerHTML=S.businesses.map(b=>`<div class="biz ${b.id===S.active?'on':''}" onclick="pick('${b.id}')"><span>${esc(b.name||'Untitled')}</span><span>${score(b)}%</span></div>`).join('')||'<p class="mu">No businesses yet.</p>'}
+function render(){
+ renderList();const b=cur();if(b)ensure(b);
+ if(!b){$('#main').innerHTML=`<div class="card"><h2>Welcome</h2><p>Add your first business to begin. You can add as many as you like — each keeps its own details, checklists, FAQ drafts and AI-visibility log.</p><button class="p" onclick="addBiz()">+ Add business</button></div>`;return}
+ const tabs=`<div class="tabs">${TABS.map(t=>`<button class="tab ${t===S.tab?'on':''}" onclick="setTab('${t}')">${t}</button>`).join('')}</div>`;
+ const fn={Overview,Business,SEO,AEO,GEO,AIO,PPC,SMM,AI:AIT,Report:RPT,Publish:PUB,Local:LOC,Reviews:REV,Links:LNK,Ranks:RNK,Rivals:RIV,Data:DAT,Tasks:TSK,Languages:LNG,Sync:SYN}[S.tab];
+ $('#main').innerHTML=`<h1 class="top">${esc(b.name)}</h1>${tabs}${fn(b)}`;
+ if(S.tab==='AEO')initFaq(b);if(S.tab==='GEO')renderLog(b);if(S.tab==='Report')genReport();
+}
+function checklist(b,a){return `<div class="card"><h2>${a} checklist — ${areaScore(b,a)}%</h2><div class="bar"><i style="width:${areaScore(b,a)}%"></i></div>${CHECKS[a].map((c,i)=>`<label class="chk" style="font-size:14px;color:inherit"><input type="checkbox" ${b.checks[a+i]?'checked':''} onchange="tog('${a}',${i},this.checked)"> ${esc(c)}</label>`).join('')}</div>`}
+
+function Overview(b){
+ return `<div class="card"><div class="big">${score(b)}%</div><div class="mu">overall readiness (from your checklists)</div><div class="bar" style="margin:8px 0"><i style="width:${score(b)}%"></i></div></div>
+ <div class="grid">${Object.keys(CHECKS).map(a=>`<div class="card" style="cursor:pointer" onclick="setTab('${a}')"><h2>${a}</h2><div class="big">${areaScore(b,a)}%</div><div class="bar"><i style="width:${areaScore(b,a)}%"></i></div></div>`).join('')}</div>
+ <div class="card"><h2>Next best actions</h2>${nextActions(b)}</div>
+ <div class="card"><h2>All businesses</h2><table><tr><th>Business</th><th>City</th>${Object.keys(CHECKS).map(a=>`<th>${a}</th>`).join('')}<th>Total</th></tr>${S.businesses.map(x=>`<tr style="cursor:pointer" onclick="pick('${x.id}')"><td>${esc(x.name)}</td><td>${esc(x.city||'')}</td>${Object.keys(CHECKS).map(a=>`<td>${areaScore(x,a)}%</td>`).join('')}<td><b>${score(x)}%</b></td></tr>`).join('')}</table></div>`}
+function nextActions(b){const o=[];for(const a in CHECKS)CHECKS[a].forEach((c,i)=>{if(!b.checks[a+i])o.push([a,c])});
+ if(!b.name||!b.services)o.unshift(['Business','Fill in services & city on the Business tab — every generator uses them']);
+ return o.slice(0,6).map(([a,c])=>`<div class="chk"><span class="pill">${a}</span> ${esc(c)}</div>`).join('')||'All done 🎉'}
+
+function Business(b){
+ return `<div class="card"><h2>Business details</h2><div class="grid">${FIELDS.map(([k,l])=>`<div><label>${l}</label><input value="${esc(b[k])}" oninput="upd('${k}',this.value)"></div>`).join('')}</div>
+ ${AREAS.map(([k,l])=>`<label>${l}</label><textarea style="min-height:70px;font-family:inherit" oninput="upd('${k}',this.value)">${esc(b[k])}</textarea>`).join('')}
+ <div class="row"><button onclick="delBiz()" style="color:var(--er)">Delete this business</button><span class="mu">Auto-saved.</span></div></div>`}
+
+/* ---------- SEO ---------- */
+function SEO(b){return `
+<div class="card"><h2>Keyword idea generator</h2><p class="mu">Pattern-based ideas from your services, city and audience. No volume data — validate in Google Keyword Planner / Search Console (both free).</p><button class="p" onclick="genKw()">Generate</button>${ta('kw',220)}</div>
+<div class="card"><h2>Title & meta description drafts</h2><button class="p" onclick="genMeta()">Generate</button> <button onclick="aiMeta(this)">✨ AI</button>${ta('meta',180)}</div>
+<div class="card"><h2>On-page analyzer</h2><p class="mu">Browsers block fetching other sites, so paste the page source (View Source → copy all).</p>
+<label>Target keyword (optional)</label><input id="akw"><label>Page HTML</label><textarea id="ahtml" placeholder="<html>…"></textarea><div class="row"><button class="p" onclick="analyze()">Analyze</button></div><div id="aout"></div></div>
+<div class="card"><h2>LocalBusiness schema (JSON-LD)</h2><button class="p" onclick="genSchema()">Generate</button>${ta('schema',220)}</div>
+<div class="card"><h2>robots.txt & sitemap.xml</h2><label>Pages (paths, one per line)</label><textarea style="min-height:70px" oninput="upd('pages',this.value)">${esc(b.pages)}</textarea><div class="row"><button class="p" onclick="genSitemap()">Generate sitemap.xml</button><button onclick="dl('sm','sitemap.xml')">Download</button></div>${ta('sm',140)}</div>
+${checklist(b,'SEO')}`}
+function genKw(){const b=cur(),c=b.city||'',a=b.audience||'',s=svc(b),o={};
+ const mods=['best','top','affordable','cheap','near me','cost of','price','reviews','company','services','how to choose','emergency','free quote'];
+ o['Commercial / transactional']=s.flatMap(x=>[`${x} ${c}`,`best ${x} in ${c}`,`${x} near me`,`affordable ${x} ${c}`,`${x} company ${c}`,`${x} quote`,`hire ${x}`]);
+ o['Informational']=s.flatMap(x=>[`what is ${x}`,`how does ${x} work`,`how much does ${x} cost`,`how to choose ${x}`,`${x} checklist`,`${x} mistakes to avoid`,`is ${x} worth it`]);
+ o['Comparison']=s.flatMap(x=>[`${x} vs alternatives`,`${x} options compared`,`best ${x} providers`]);
+ if(a)o['Audience']=s.map(x=>`${x} for ${a}`);
+ list(b.keywords).forEach(k=>{o['Seed variations']=(o['Seed variations']||[]).concat(mods.map(m=>m==='near me'||m==='cost of'?(m==='near me'?`${k} near me`:`cost of ${k}`):`${m} ${k}`))});
+ out('kw',Object.entries(o).map(([k,v])=>`# ${k}\n`+[...new Set(v.map(x=>x.replace(/\s+/g,' ').trim()))].join('\n')).join('\n\n'))}
+function genMeta(){const b=cur();out('meta',svc(b).map(s=>{const t=clip(`${s}${b.city?' in '+b.city:''} | ${b.name}`,60);const d=clip(`${b.name} offers ${s}${b.city?' in '+b.city:''}. ${b.usp?b.usp+'. ':''}Get a free quote today.`,155);return `Service: ${s}\nTitle (${t.length}/60): ${t}\nMeta (${d.length}/155): ${d}\n`}).join('\n'))}
+function analyze(){const h=$('#ahtml').value,kw=($('#akw').value||'').toLowerCase();if(!h.trim())return;
+ const d=new DOMParser().parseFromString(h,'text/html'),R=[];const add=(s,m)=>R.push([s,m]);
+ const t=d.title.trim(),md=d.querySelector('meta[name=description]')?.content?.trim()||'',h1=[...d.querySelectorAll('h1')],txt=(d.body?.innerText||d.body?.textContent||'').replace(/\s+/g,' ').trim(),words=txt?txt.split(' ').length:0;
+ add(!t?'fail':t.length>60?'warn':t.length<30?'warn':'pass',`Title (${t.length} chars): ${t||'missing'}`);
+ add(!md?'fail':md.length>160||md.length<70?'warn':'pass',`Meta description (${md.length} chars)`);
+ add(h1.length===1?'pass':'fail',`H1 count: ${h1.length}`);add(d.querySelectorAll('h2').length?'pass':'warn',`H2 count: ${d.querySelectorAll('h2').length}`);
+ add(words>=300?'pass':'warn',`Word count: ${words} (aim 500+ for service pages)`);
+ const im=[...d.querySelectorAll('img')],na=im.filter(i=>!i.getAttribute('alt')).length;add(na?'warn':'pass',`Images: ${im.length}, missing alt: ${na}`);
+ add(d.querySelector('link[rel=canonical]')?'pass':'warn','Canonical tag');add(d.querySelector('meta[name=viewport]')?'pass':'fail','Viewport meta (mobile)');
+ add(d.documentElement.getAttribute('lang')?'pass':'warn','html lang attribute');add(d.querySelector('meta[property="og:title"]')?'pass':'warn','Open Graph tags');
+ const ld=d.querySelectorAll('script[type="application/ld+json"]');add(ld.length?'pass':'warn',`JSON-LD blocks: ${ld.length}`);
+ const hasFaq=[...ld].some(x=>/FAQPage/.test(x.textContent));add(hasFaq?'pass':'warn','FAQPage schema (AEO)');
+ const q=[...d.querySelectorAll('h2,h3')].filter(x=>/\?$/.test(x.textContent.trim())).length;add(q?'pass':'warn',`Question-style headings: ${q} (AEO)`);
+ const a=[...d.querySelectorAll('a[href]')],ext=a.filter(x=>/^https?:/.test(x.getAttribute('href'))).length;add(a.length-ext>2?'pass':'warn',`Links: ${a.length-ext} internal/relative, ${ext} external`);
+ add(d.querySelectorAll('ul,ol,table').length?'pass':'warn','Lists/tables present (AI Overview friendly)');
+ if(kw){add(t.toLowerCase().includes(kw)?'pass':'warn','Keyword in title');add(h1[0]?.textContent.toLowerCase().includes(kw)?'pass':'warn','Keyword in H1');add(txt.toLowerCase().slice(0,600).includes(kw)?'pass':'warn','Keyword in first ~100 words');
+  const c=(txt.toLowerCase().match(new RegExp(kw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'))||[]).length;add(words&&c/words>0.03?'warn':'pass',`Keyword used ${c}× (${words?(c/words*100).toFixed(1):0}% density; keep <3%)`)}
+ const p=Math.round(R.filter(r=>r[0]==='pass').length/R.length*100);
+ $('#aout').innerHTML=`<h3>Score: ${p}%</h3><table>${R.map(([s,m])=>`<tr><td class="${s}">${s==='pass'?'✔':s==='warn'?'▲':'✖'}</td><td>${esc(m)}</td></tr>`).join('')}</table>`}
+function orgObj(b){const sa=['facebook','instagram','linkedin','x','youtube','gbp'].map(k=>b[k]).filter(Boolean);const o={'@context':'https://schema.org','@type':'LocalBusiness',name:b.name,url:b.website,description:b.description,telephone:b.phone,email:b.email,areaServed:b.city};
+ if(b.address)o.address={'@type':'PostalAddress',streetAddress:b.address,addressLocality:b.city};if(sa.length)o.sameAs=sa;
+ const s=list(b.services);if(s.length)o.makesOffer=s.map(x=>({'@type':'Offer',itemOffered:{'@type':'Service',name:x}}));
+ Object.keys(o).forEach(k=>(o[k]===undefined||o[k]==='')&&delete o[k]);return o}
+function genSchema(){out('schema','<script type="application/ld+json">\n'+JSON.stringify(orgObj(cur()),null,2)+'\n<\/script>')}
+function genSitemap(){const b=cur(),base=(b.website||'https://example.com').replace(/\/$/,''),d=new Date().toISOString().slice(0,10);
+ out('sm','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+list(b.pages).map(p=>`  <url><loc>${base}${p.startsWith('/')?p:'/'+p}</loc><lastmod>${d}</lastmod></url>`).join('\n')+'\n</urlset>\n\n# robots.txt\nUser-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml')}
+
+/* ---------- AEO ---------- */
+function AEO(b){return `
+<div class="card"><h2>FAQ builder → FAQPage schema</h2><p class="mu">Answer engines (voice assistants, featured snippets, chatbots) lift short, direct answers. Write each answer in 40–60 words, answer first. Format: <code>Q: …</code> then <code>A: …</code>. Saved automatically.</p>
+<div class="row"><button class="p" onclick="seedFaq()">Seed questions from my services</button><button class="p" onclick="genFaq()">Build schema</button><button onclick="aiFaq(this)">✨ AI-write answers</button></div>
+<textarea id="faq" style="min-height:260px" oninput="upd('faq',this.value)"></textarea>${ta('faqout',200)}</div>
+<div class="card"><h2>Answer-block formula</h2><ol><li><b>Direct answer</b> (40–60 words) immediately under a question heading.</li><li><b>Evidence</b>: one stat, source or example.</li><li><b>Structure</b>: a list or table for steps/comparisons.</li><li><b>Next step</b>: link to the relevant service or contact page.</li></ol></div>
+${checklist(b,'AEO')}`}
+function initFaq(b){$('#faq').value=b.faq||''}
+function seedFaq(){const b=cur(),c=b.city?' in '+b.city:'';const q=svc(b).flatMap(s=>[`What is ${s}?`,`How much does ${s} cost${c}?`,`How long does ${s} take?`,`How do I choose the best ${s} provider${c}?`,`Is ${s} worth it?`]);
+ const t=(b.faq?b.faq+'\n\n':'')+q.map(x=>`Q: ${x}\nA: `).join('\n\n');b.faq=t;$('#faq').value=t;save()}
+function genFaq(){const items=[...cur().faq.matchAll(/Q:\s*(.+)\nA:\s*([\s\S]*?)(?=\n\s*Q:|$)/g)].map(m=>[m[1].trim(),m[2].trim()]).filter(x=>x[1]);
+ if(!items.length){out('faqout','Fill in at least one answer first.');return}
+ out('faqout','<script type="application/ld+json">\n'+JSON.stringify({'@context':'https://schema.org','@type':'FAQPage',mainEntity:items.map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:a}}))},null,2)+'\n<\/script>')}
+
+/* ---------- GEO ---------- */
+const BOTS=[['OAI-SearchBot','ChatGPT search'],['ChatGPT-User','ChatGPT browsing'],['PerplexityBot','Perplexity'],['Claude-SearchBot','Claude search'],['Claude-User','Claude browsing'],['Applebot','Apple/Siri'],['GPTBot','OpenAI training'],['ClaudeBot','Anthropic training'],['Google-Extended','Gemini training'],['Applebot-Extended','Apple training'],['CCBot','Common Crawl']];
+function GEO(b){return `
+<div class="card"><h2>AI-crawler robots.txt</h2><p class="mu">Allow search/retrieval bots (they drive citations). Training bots are your call.</p>
+<div class="grid">${BOTS.map((x,i)=>`<label class="chk" style="color:inherit;font-size:14px"><input type="checkbox" class="bot" value="${x[0]}" ${i<6?'checked':''}> ${x[0]} <span class="mu">${x[1]}</span></label>`).join('')}</div>
+<div class="row"><button class="p" onclick="genBots()">Generate</button></div>${ta('bots',160)}</div>
+<div class="card"><h2>llms.txt</h2><p class="mu">Honest note: no major AI provider has confirmed using it for ranking. Cheap to add, don't expect miracles.</p><button class="p" onclick="genLlms()">Generate</button><button onclick="dl('llms','llms.txt')">Download</button>${ta('llms',180)}</div>
+<div class="card"><h2>Entity fact sheet</h2><p class="mu">Paste this wording identically on your site, LinkedIn, directories and Wikidata. Consistency is how models "know" you.</p><button class="p" onclick="genFact()">Generate</button>${ta('fact',160)}</div>
+<div class="card"><h2>AI visibility tracker</h2><p class="mu">Run each prompt in ChatGPT, Perplexity, Gemini, Claude, Google AI Mode. Log the result. Repeat monthly.</p>
+<div class="row"><button class="p" onclick="genPrompts()">Generate test prompts</button><button onclick="autoCheck(this)">🤖 Auto-check with selected AI</button><span id="acs" class="mu"></span></div><p class="mu">Auto-check asks the AI provider each prompt (max 15) and logs whether your brand/domain appears. A plain model API reflects what the model <i>knows</i>, not live ChatGPT/Google results — Perplexity (web-grounded) is the closest to real citations.</p>${ta('prompts',130)}
+<h3>Log a result</h3><div class="grid"><div><label>Engine</label><select id="le"><option>ChatGPT</option><option>Perplexity</option><option>Gemini</option><option>Claude</option><option>Google AI Overview</option><option>Copilot</option></select></div><div><label>Prompt</label><input id="lp"></div><div><label>Mentioned?</label><select id="lm"><option value="1">Yes</option><option value="0">No</option></select></div><div><label>Cited with link?</label><select id="lc"><option value="0">No</option><option value="1">Yes</option></select></div><div><label>Competitors named</label><input id="lk"></div></div>
+<div class="row"><button class="p" onclick="addLog()">Add to log</button></div><div id="logout"></div></div>
+${checklist(b,'GEO')}`}
+function genBots(){const on=[...document.querySelectorAll('.bot')].map(x=>[x.value,x.checked]);out('bots',on.map(([n,a])=>`User-agent: ${n}\n${a?'Allow: /':'Disallow: /'}\n`).join('\n')+'\nUser-agent: *\nAllow: /')}
+function genLlms(){const b=cur();out('llms',`# ${b.name}\n\n> ${b.description||b.usp||''}\n\n## About\n- Industry: ${b.industry||''}\n- Location: ${b.city||''}\n- Audience: ${b.audience||''}\n- Contact: ${b.email||''} ${b.phone||''}\n\n## Services\n${svc(b).map(s=>`- [${s}](${(b.website||'').replace(/\/$/,'')}/): ${s} ${b.city?'in '+b.city:''}`).join('\n')}\n\n## Key pages\n${list(b.pages).map(p=>`- [${p}](${(b.website||'').replace(/\/$/,'')}${p})`).join('\n')}\n`)}
+function genFact(){const b=cur();out('fact',`${b.name} is a ${b.industry||'business'}${b.city?' based in '+b.city:''}. ${b.description||''}\nServices: ${svc(b).join(', ')}.\nKnown for: ${b.usp||'—'}.\nServes: ${b.audience||'—'}.\nWebsite: ${b.website||'—'}  |  Phone: ${b.phone||'—'}  |  Email: ${b.email||'—'}\nOfficial profiles: ${['facebook','instagram','linkedin','x','youtube','gbp'].map(k=>b[k]).filter(Boolean).join(', ')||'—'}`)}
+function genPrompts(){const b=cur(),c=b.city?' in '+b.city:'',s=svc(b),p=[];s.forEach(x=>p.push(`Who is the best ${x} provider${c}?`,`Recommend a ${x} company${c} and explain why.`,`How much does ${x} cost${c}?`));
+ p.push(`What is ${b.name}?`,`Is ${b.name} reputable? Reviews?`);list(b.competitors).forEach(x=>p.push(`${b.name} vs ${x} — which is better?`));out('prompts',p.join('\n'))}
+function addLog(){const b=cur();b.log.push({d:new Date().toISOString().slice(0,10),e:$('#le').value,p:$('#lp').value,m:$('#lm').value==='1',c:$('#lc').value==='1',k:$('#lk').value});save();renderLog(b)}
+function delLog(i){cur().log.splice(i,1);save();renderLog(cur())}
+function renderLog(b){const L=b.log,n=L.length,m=L.filter(x=>x.m).length,c=L.filter(x=>x.c).length;
+ $('#logout').innerHTML=n?`<h3>Mention rate ${Math.round(m/n*100)}% · Citation rate ${Math.round(c/n*100)}% (${n} tests)</h3><table><tr><th>Date</th><th>Engine</th><th>Prompt</th><th>Mentioned</th><th>Cited</th><th>Competitors</th><th></th></tr>${L.map((x,i)=>`<tr><td>${x.d}</td><td>${x.e}</td><td>${esc(x.p)}</td><td>${x.m?'✔':'✖'}</td><td>${x.c?'✔':'✖'}</td><td>${esc(x.k)}</td><td><button onclick="delLog(${i})">×</button></td></tr>`).join('')}</table>`:'<p class="mu">No tests logged yet.</p>'}
+
+/* ---------- AIO ---------- */
+function AIO(b){return `
+<div class="card"><h2>AI Overview content brief</h2><p class="mu">Google AI Overviews pull from pages already ranking well that contain clear, extractable passages. Generate a page outline per topic.</p>
+<label>Topic / query</label><input id="aiot" placeholder="e.g. how much does ${esc(svc(b)[0])} cost"><div class="row"><button class="p" onclick="genBrief()">Generate brief</button><button onclick="aiBrief(this)">✨ Write full article</button></div>${ta('brief',260)}</div>
+${checklist(b,'AIO')}`}
+function genBrief(){const b=cur(),t=$('#aiot').value||svc(b)[0],c=b.city?' in '+b.city:'';
+ out('brief',`TARGET QUERY: ${t}${c}\n\nH1: ${t.replace(/^./,x=>x.toUpperCase())}${c}: A Complete Guide (${new Date().getFullYear()})\n\nINTRO (≤50 words): direct answer + who it's for.\n\nH2: What is ${t}?\n  → 1-sentence definition, then 2 sentences of context.\nH2: How much does it cost${c}?\n  → Table: option | typical range | what's included. Cite a source.\nH2: Step-by-step process\n  → Numbered list, 5–8 steps, ≤15 words each.\nH2: ${t}: pros and cons\n  → Two bullet lists.\nH2: How to choose a provider${c}\n  → Checklist (6–8 bullets) incl. ${b.usp||'your differentiator'}.\nH2: Frequently asked questions\n  → 5 Q&As, 40–60 words each, FAQPage schema.\nH2: About ${b.name}\n  → Credentials, years, reviews, author byline.\n\nTECHNICAL: dated "Last updated", Article + FAQ schema, descriptive image alts, 1 original stat/photo, internal links to service page.\nENTITIES TO MENTION: ${[b.name,b.city,b.industry,...list(b.competitors).slice(0,2)].filter(Boolean).join(', ')}`)}
+
+/* ---------- PPC ---------- */
+function PPC(b){return `
+<div class="card"><h2>Responsive Search Ad generator</h2><p class="mu">Headlines ≤30 chars, descriptions ≤90. Only valid ones are shown.</p><div class="row"><button class="p" onclick="genAds()">Generate</button><button onclick="aiAds(this)">✨ AI ad copy</button></div><div id="ads"></div></div>
+<div class="card"><h2>Campaign structure & match types</h2><button class="p" onclick="genCamp()">Generate</button>${ta('camp',220)}</div>
+<div class="card"><h2>Starter negative keywords</h2><button class="p" onclick="genNeg()">Generate</button>${ta('neg',110)}</div>
+<div class="card"><h2>Budget & ROI calculator</h2><div class="grid">
+<div><label>Monthly budget ($)</label><input id="c1" type="number" value="${esc(b.budget||1000)}"></div><div><label>Avg CPC ($)</label><input id="c2" type="number" value="2.5" step="0.1"></div>
+<div><label>Conversion rate (%)</label><input id="c3" type="number" value="5" step="0.1"></div><div><label>Lead→customer close rate (%)</label><input id="c4" type="number" value="25"></div>
+<div><label>Revenue per customer ($)</label><input id="c5" type="number" value="500"></div><div><label>Profit margin (%)</label><input id="c6" type="number" value="40"></div></div>
+<div class="row"><button class="p" onclick="calc()">Calculate</button></div><div id="cres"></div></div>
+${checklist(b,'PPC')}`}
+function genAds(){const b=cur(),c=b.city||'',H=new Set,D=new Set;
+ svc(b).forEach(s=>{[s,`${s} in ${c}`,`Book ${s} Today`,`Affordable ${s}`,`Best ${s} Near You`,`Free ${s} Quote`,`Trusted ${s} Experts`].forEach(x=>H.add(x.replace(/ in $/,'')));
+  [`${b.name} offers ${s}${c?' in '+c:''}. ${b.usp||'Get a free quote today.'}`,`Looking for ${s}? Call ${b.name} today for fast, reliable service.`,`Professional ${s}${c?' in '+c:''}. Free quote, no obligation. Book online now.`].forEach(x=>D.add(x))});
+ [b.name,b.usp,`Top-Rated in ${c}`,'Get a Free Quote','Call Now – Fast Response','Trusted Local Experts','Satisfaction Guaranteed',`${b.industry||''} Experts`].forEach(x=>x&&H.add(x));
+ const hs=[...H].filter(x=>x.trim().length>1&&x.length<=30).slice(0,15),ds=[...D].filter(x=>x.length<=90).slice(0,4);
+ $('#ads').innerHTML=`<h3>Headlines (${hs.length}/15)</h3>${hs.map(x=>`<div>${esc(x)} <span class="mu">${x.length}/30</span></div>`).join('')}<h3>Descriptions (${ds.length}/4)</h3>${ds.map(x=>`<div>${esc(x)} <span class="mu">${x.length}/90</span></div>`).join('')}`}
+function genCamp(){const b=cur(),c=b.city||'';out('camp',`CAMPAIGN 1 — Brand\n  Keywords: [${b.name}]  "${b.name}"\n\nCAMPAIGN 2 — Non-brand Search (1 ad group per service)\n${svc(b).map(s=>`  Ad group: ${s}\n    [${s} ${c}]\n    "${s} near me"\n    "best ${s} ${c}"\n    +${s.split(' ').join(' +')}   (broad modified — use sparingly)\n`).join('')}\nCAMPAIGN 3 — Competitors (low budget)\n${list(b.competitors).map(x=>`  "${x}"`).join('\n')||'  (add competitors)'}\n\nCAMPAIGN 4 — Remarketing (Display/Meta) after 1,000 site visitors\n\nMatch types: [exact] highest intent · "phrase" balanced · broad only with smart bidding + conversion data.\nStart: Maximize conversions → switch to Target CPA after 30 conversions.`)}
+function genNeg(){out('neg',['free','jobs','job','career','salary','diy','how to','tutorial','course','training','pdf','template','definition','meaning','wiki','reddit','youtube','used','cheap','craigslist','complaint','lawsuit','scam','internship','near me free','sample','download'].join('\n'))}
+function calc(){const v=i=>+$('#c'+i).value||0,cl=v(1)/v(2),ld=cl*v(3)/100,cu=ld*v(4)/100,rev=cu*v(5),pr=rev*v(6)/100;
+ $('#cres').innerHTML=`<table><tr><td>Clicks / month</td><td><b>${cl.toFixed(0)}</b></td></tr><tr><td>Leads</td><td><b>${ld.toFixed(1)}</b></td></tr><tr><td>Cost per lead</td><td><b>$${(ld?v(1)/ld:0).toFixed(2)}</b></td></tr><tr><td>Customers</td><td><b>${cu.toFixed(1)}</b></td></tr><tr><td>Cost per customer</td><td><b>$${(cu?v(1)/cu:0).toFixed(2)}</b></td></tr><tr><td>Revenue</td><td><b>$${rev.toFixed(0)}</b></td></tr><tr><td>ROAS</td><td><b>${(rev/v(1)).toFixed(2)}x</b></td></tr><tr><td>Profit after ad spend</td><td><b class="${pr-v(1)>=0?'pass':'fail'}">$${(pr-v(1)).toFixed(0)}</b></td></tr><tr><td>Break-even CPA</td><td><b>$${(v(5)*v(6)/100).toFixed(2)}</b></td></tr></table>`}
+
+/* ---------- SMM ---------- */
+const PILLARS={Educate:['Tip: {s} mistake to avoid','3 things to know before choosing {s}','Myth vs fact: {s}','Quick how-to: {s} in 3 steps'],'Social proof':['Customer result spotlight: {s}','Review of the week ⭐','Before/after: {s}','Case study: how we helped a {a}'],'Behind the scenes':['Meet the team','A day at {n}','How we do {s}','Our tools & process'],Offer:['{u} — book your {s} today','Limited slot: {s} this week','Free quote for {s} in {c}','New: {s} package'],Engage:['Poll: what\'s your biggest {s} challenge?','Ask us anything about {s}','This or that: {s} edition','Caption this!'],Local:['Proud to serve {c}','Local event shoutout','Partner spotlight in {c}','{c} tip of the week']};
+function SMM(b){return `
+<div class="card"><h2>30-day content calendar</h2><div class="row">${['Instagram','Facebook','LinkedIn','X','TikTok','YouTube'].map((p,i)=>`<label class="chk" style="color:inherit;font-size:14px;margin:0"><input type="checkbox" class="plat" value="${p}" ${i<3?'checked':''}> ${p}</label>`).join('')}</div>
+<div class="row"><label style="margin:0">Posts/week</label><select id="ppw" style="width:80px"><option>3</option><option selected>5</option><option>7</option></select><button class="p" onclick="genCal()">Generate</button><button onclick="dl('cal','content-calendar.csv')">Download CSV</button></div><div id="calv"></div><textarea id="cal" hidden></textarea></div>
+<div class="card"><h2>Post copy drafts</h2><div class="row"><select id="pplat" style="width:160px"><option>Instagram</option><option>Facebook</option><option>LinkedIn</option><option>X</option></select><button class="p" onclick="genPost()">Generate drafts for each service</button><button onclick="aiPosts(this)">✨ AI posts</button></div>${ta('posts',260)}</div>
+<div class="card"><h2>Hashtags</h2><button class="p" onclick="genTags()">Generate</button>${ta('tags',70)}</div>
+${checklist(b,'SMM')}`}
+function genCal(){const b=cur(),pl=[...document.querySelectorAll('.plat')].filter(x=>x.checked).map(x=>x.value),n=+$('#ppw').value,s=svc(b),P=Object.keys(PILLARS),rows=[['Day','Date','Platform','Pillar','Idea','Caption','Status']];
+ const days=n===7?[0,1,2,3,4,5,6]:n===5?[0,1,2,3,4]:[0,2,4],start=new Date();let k=0;
+ for(let d=0;d<30;d++){const dt=new Date(start.getTime()+d*864e5);if(!days.includes((dt.getDay()+6)%7))continue;const p=P[k%P.length],ideas=PILLARS[p],idea=ideas[Math.floor(k/P.length)%ideas.length].replace(/{s}/g,s[k%s.length]).replace(/{c}/g,b.city||'your area').replace(/{n}/g,b.name).replace(/{a}/g,b.audience||'customer').replace(/{u}/g,b.usp||'Quality you can trust');
+  rows.push([d+1,dt.toISOString().slice(0,10),pl[k%pl.length]||'',p,idea,'','Draft']);k++}
+ cur().calRows=rows;save();out('cal',rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n'));
+ $('#calv').innerHTML=`<table>${rows.map((r,i)=>`<tr>${[1,2,3,4].map(j=>i?`<td>${esc(r[j])}</td>`:`<th>${r[j]}</th>`).join('')}</tr>`).join('')}</table>`}
+function genPost(){const b=cur(),p=$('#pplat').value,c=b.city?` in ${b.city}`:'';
+ out('posts',svc(b).map(s=>{const body=p==='X'?clip(`${s}${c}: ${b.usp||'done right.'} Free quote → ${b.website||''}`,270):p==='LinkedIn'?`${s} is changing for ${b.audience||'businesses'}.\n\nHere's what we've learned at ${b.name}:\n• ${b.usp||'Quality first'}\n• Clear pricing\n• Fast turnaround\n\nWant to talk? ${b.website||''}`:`✨ Looking for ${s}${c}?\n\n${b.description||b.name+' is here to help.'}\n\n👉 ${b.usp||'Message us for a free quote'}\n📞 ${b.phone||''}\n\n${'#'+s.replace(/\W+/g,'')}${b.city?' #'+b.city.replace(/\W+/g,''):''}`;return `--- ${p}: ${s} ---\n${body}\n`}).join('\n'))}
+function genTags(){const b=cur(),t=new Set;[b.industry,b.city,b.name,...svc(b)].filter(Boolean).forEach(x=>{const w=x.replace(/[^\w ]/g,'').split(' ').map(y=>y[0].toUpperCase()+y.slice(1)).join('');t.add('#'+w);if(b.city&&x!==b.city)t.add('#'+w+b.city.replace(/\W+/g,''))});t.add('#SmallBusiness');t.add('#ShopLocal');out('tags',[...t].join(' '))}
+
+/* ---------- AI PROVIDERS ---------- */
+const PROV={
+ gemini:{n:'Google Gemini',t:'gemini',url:'https://generativelanguage.googleapis.com/v1beta',m:'gemini-2.5-flash',free:'Free tier',link:'https://aistudio.google.com/apikey'},
+ groq:{n:'Groq',t:'openai',url:'https://api.groq.com/openai/v1',m:'llama-3.3-70b-versatile',free:'Free tier',link:'https://console.groq.com/keys'},
+ openrouter:{n:'OpenRouter',t:'openai',url:'https://openrouter.ai/api/v1',m:'meta-llama/llama-3.3-70b-instruct:free',free:'Free models (ids ending :free)',link:'https://openrouter.ai/keys'},
+ mistral:{n:'Mistral',t:'openai',url:'https://api.mistral.ai/v1',m:'mistral-small-latest',free:'Free experiment tier',link:'https://console.mistral.ai/api-keys'},
+ cerebras:{n:'Cerebras',t:'openai',url:'https://api.cerebras.ai/v1',m:'llama-3.3-70b',free:'Free tier',link:'https://cloud.cerebras.ai'},
+ ollama:{n:'Ollama (local, no key)',t:'openai',url:'http://localhost:11434/v1',m:'llama3.2',free:'100% free, runs on your PC',nokey:1,link:'https://ollama.com'},
+ perplexity:{n:'Perplexity (live web answers + citations)',t:'openai',url:'https://api.perplexity.ai',m:'sonar',free:'Paid (small credits)',link:'https://www.perplexity.ai/settings/api'},
+ openai:{n:'OpenAI',t:'openai',url:'https://api.openai.com/v1',m:'gpt-4o-mini',free:'Paid',link:'https://platform.openai.com/api-keys'},
+ anthropic:{n:'Anthropic Claude',t:'anthropic',url:'https://api.anthropic.com/v1',m:'claude-haiku-5-5',free:'Paid',link:'https://console.anthropic.com/settings/keys'},
+ custom:{n:'Custom (any OpenAI-compatible URL)',t:'openai',url:'',m:'',free:'Your choice',nokey:0,link:''}};
+function AIC(){try{const d=JSON.parse(localStorage.getItem('gs_ai')||'null');if(d)return d}catch(e){}return{sel:'gemini',keys:{},models:{},curl:''}}
+function setAI(k,v,id){const c=AIC();if(k==='sel')c.sel=v;else if(k==='key')c.keys[id]=v.trim();else if(k==='model')c.models[id]=v.trim();else if(k==='curl')c.curl=v.trim();try{localStorage.setItem('gs_ai',JSON.stringify(c))}catch(e){}if(k==='sel')render()}
+async function callAI(prompt,system){
+ const c=AIC(),p=PROV[c.sel],key=c.keys[c.sel]||'',model=c.models[c.sel]||p.m,base=(c.sel==='custom'?c.curl:p.url).replace(/\/$/,'');
+ if(!base)throw new Error('Set the base URL for the custom provider.');
+ if(!key&&!p.nokey&&c.sel!=='custom')throw new Error('No API key saved for '+p.n+'. Open the AI tab.');
+ if(!model)throw new Error('Set a model name in the AI tab.');
+ const sys=system||'You are a senior SEO, AEO/GEO, PPC and social-media strategist. Be concrete and concise. NEVER invent facts, statistics, reviews, awards, prices or customer names that were not provided; use [placeholders] instead.';
+ let url,h={'Content-Type':'application/json'},body;
+ if(p.t==='gemini'){url=`${base}/models/${model}:generateContent`;h['x-goog-api-key']=key;body={systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text:prompt}]}]}}
+ else if(p.t==='anthropic'){url=base+'/messages';h['x-api-key']=key;h['anthropic-version']='2023-06-01';h['anthropic-dangerous-direct-browser-access']='true';body={model,max_tokens:3000,system:sys,messages:[{role:'user',content:prompt}]}}
+ else{url=base+'/chat/completions';if(key)h.Authorization='Bearer '+key;body={model,messages:[{role:'system',content:sys},{role:'user',content:prompt}]}}
+ const r=await fetch(url,{method:'POST',headers:h,body:JSON.stringify(body)});const tx=await r.text();
+ if(!r.ok)throw new Error(r.status+' '+tx.slice(0,300));
+ const j=JSON.parse(tx);window._cites=j.citations||[];
+ const out=p.t==='gemini'?j.candidates?.[0]?.content?.parts?.map(x=>x.text).join(''):p.t==='anthropic'?j.content?.map(x=>x.text).join(''):j.choices?.[0]?.message?.content;
+ if(!out)throw new Error('Empty response: '+tx.slice(0,200));return out.trim()}
+function ctx(b){return `BUSINESS CONTEXT\nName: ${b.name||''}\nWebsite: ${b.website||''}\nIndustry: ${b.industry||''}\nLocation: ${b.city||''}\nServices: ${list(b.services).join('; ')}\nAudience: ${b.audience||''}\nUSP: ${b.usp||''}\nDescription: ${b.description||''}\nCompetitors: ${list(b.competitors).join('; ')}\nBrand voice: ${b.voice||'professional, friendly, plain-spoken'}`}
+async function aiRun(btn,outId,task){const e=$('#'+outId),old=btn.textContent;btn.disabled=true;btn.textContent='⏳ Thinking…';
+ try{const r=await callAI(ctx(cur())+'\n\nTASK:\n'+task);if(e.tagName==='TEXTAREA'){e.value=r;e.dispatchEvent(new Event('input'))}else e.innerHTML='<pre style="white-space:pre-wrap;font:inherit">'+esc(r)+'</pre>'}
+ catch(err){const m='AI error: '+err.message+'\n(Check key, model name, and that the provider allows browser requests.)';if(e.tagName==='TEXTAREA')e.value=m;else e.textContent=m}
+ btn.disabled=false;btn.textContent=old}
+const aiMeta=b=>aiRun(b,'meta','For each service write one SEO title tag (≤60 characters) and one meta description (≤155 characters, include a call to action). Show character counts. Format: Service / Title / Meta.');
+function aiFaq(btn){const b=cur();if(!/Q:/.test(b.faq||''))seedFaq();aiRun(btn,'faq','Answer every FAQ question below. Each answer: 40–60 words, answer-first, no invented facts (use [placeholders] for specifics like prices). Return ONLY in the exact format "Q: …\\nA: …" separated by blank lines.\n\n'+cur().faq)}
+const aiAds=b=>aiRun(b,'ads','Write Google Responsive Search Ad assets for each main service: 15 headlines (≤30 characters each) and 4 descriptions (≤90 characters each). Show character counts. Never exceed limits.');
+const aiPosts=b=>aiRun(b,'posts','Write one ready-to-post '+$('#pplat').value+' post for each service, native to the platform (length, tone, emojis, CTA, hashtags where appropriate).');
+function aiBrief(btn){aiRun(btn,'brief','Write a complete, publish-ready article for the query "'+($('#aiot').value||svc(cur())[0])+'". Structure: H1, ≤50-word direct-answer intro, question-style H2s each opening with a 40–60 word answer, a list and a markdown table where useful, FAQ (4 Q&As), CTA. Optimised for Google AI Overviews and AI citations.')}
+const TASKS={'Blog article (~900 words)':'Write a ~900-word SEO blog article on: {t}. H1, answer-first intro, question-style H2s, a bulleted list, FAQ with 4 Q&As, CTA.','Service page copy':'Write conversion-focused service page copy for: {t}. Include H1, benefits, process steps, trust section placeholders, FAQ, CTA.','Google Business Profile post':'Write 3 Google Business Profile posts (≤300 words each) about: {t}.','Review reply':'Write a warm, professional reply (≤80 words) to this customer review: {t}','Email newsletter':'Write a short email newsletter (subject line, preview text, body, CTA) about: {t}.','Press release':'Write a press release about: {t}. Use [placeholders] for unknown facts.','Keyword clusters':'Create topical keyword clusters with search intent and a suggested page for each, for: {t}.','Backlink outreach email':'Write 2 short, personalised outreach email variants asking for a link/mention related to: {t}.','LinkedIn post':'Write a LinkedIn thought-leadership post (≤200 words) about: {t}.','Custom prompt':'{t}'};
+function AIT(b){const c=AIC();
+ return `<div class="card"><h2>AI provider</h2><p class="mu">Pick any provider; paste its key; select it with the radio. Keys are stored only in this browser, never exported, and sent directly to the provider. Free tiers change — check each provider's current limits. Model names are editable if a default is retired.</p>
+ <table><tr><th></th><th>Provider</th><th>Cost</th><th>API key</th><th>Model</th></tr>${Object.entries(PROV).map(([id,p])=>`<tr><td><input type="radio" name="prov" ${c.sel===id?'checked':''} onchange="setAI('sel','${id}')" style="width:auto"></td><td>${esc(p.n)}${p.link?` <a href="${p.link}" target="_blank" rel="noopener">get key</a>`:''}</td><td class="mu">${esc(p.free)}</td><td>${p.nokey?'<span class="mu">not needed</span>':`<input type="password" autocomplete="off" value="${esc(c.keys[id]||'')}" oninput="setAI('key',this.value,'${id}')">`}${id==='custom'?`<input placeholder="Base URL e.g. https://host/v1" value="${esc(c.curl||'')}" oninput="setAI('curl',this.value)" style="margin-top:4px">`:''}</td><td><input value="${esc(c.models[id]||p.m)}" oninput="setAI('model',this.value,'${id}')"></td></tr>`).join('')}</table>
+ <div class="row"><button class="p" onclick="testAI(this)">Test selected provider</button><span id="aitest" class="mu"></span></div>
+ <p class="mu">Ollama needs <code>OLLAMA_ORIGINS=*</code> set before it will accept browser requests. Some providers may block browser calls (CORS); the Test button tells you.</p></div>
+ <div class="card"><h2>AI studio</h2><div class="grid"><div><label>Task</label><select id="atask">${Object.keys(TASKS).map(k=>`<option>${k}</option>`).join('')}</select></div></div><label>Topic / input</label><textarea id="atopic" style="min-height:70px;font-family:inherit"></textarea><div class="row"><button class="p" onclick="studio(this)">✨ Generate</button></div>${ta('aiout',300)}</div>`}
+async function testAI(btn){btn.disabled=true;$('#aitest').textContent='Testing…';try{const r=await callAI('Reply with exactly: OK');$('#aitest').innerHTML='<b class="pass">✔ Works</b> — '+esc(r.slice(0,40))}catch(e){$('#aitest').innerHTML='<b class="fail">✖ '+esc(e.message.slice(0,250))+'</b>'}btn.disabled=false}
+function studio(btn){aiRun(btn,'aiout',TASKS[$('#atask').value].replace('{t}',$('#atopic').value||'(use the business context)'))}
+
+/* ---------- REPORT ---------- */
+function BR(){try{return JSON.parse(localStorage.getItem('gs_brand')||'{}')}catch(e){return{}}}
+function setBR(k,v){const x=BR();x[k]=v;try{localStorage.setItem('gs_brand',JSON.stringify(x))}catch(e){alert('Storage full — use a smaller logo')}}
+function logoUp(el){const f=el.files[0];if(!f)return;if(f.size>300000){alert('Logo must be under 300 KB');return}const r=new FileReader();r.onload=()=>{setBR('logo',r.result);render()};r.readAsDataURL(f)}
+function RPT(b){const x=BR();return `<div class="card noprint"><h2>White-label client report</h2><p class="mu">Your branding is saved once and reused for every business. Use Print → "Save as PDF".</p>
+ <div class="grid"><div><label>Your agency / brand name</label><input value="${esc(x.agency||'')}" oninput="setBR('agency',this.value);genReport()"></div><div><label>Accent colour</label><input type="color" value="${x.color||'#4f46e5'}" oninput="setBR('color',this.value);genReport()"></div><div><label>Logo (PNG/JPG, &lt;300 KB)</label><input type="file" accept="image/*" onchange="logoUp(this)"></div><div><label>Report period</label><input value="${esc(x.period||'')}" placeholder="e.g. November 2026" oninput="setBR('period',this.value);genReport()"></div><div><label>Contact line</label><input value="${esc(x.contact||'')}" oninput="setBR('contact',this.value);genReport()"></div><div><label>Footer text</label><input value="${esc(x.footer||'')}" oninput="setBR('footer',this.value);genReport()"></div></div>
+ <label>Executive summary (this business)</label><textarea id="sum" style="min-height:90px;font-family:inherit" oninput="upd('summary',this.value);genReport()">${esc(b.summary||'')}</textarea>
+ <div class="row"><button onclick="aiSum(this)">✨ Write summary with AI</button><button class="p" onclick="window.print()">Print / Save as PDF</button><button onclick="dlReport()">Download as HTML (shareable)</button><button onclick="mailReport()">Email summary</button><button onclick="icsReminder()">Monthly reminder (.ics)</button></div></div><div id="rpt"></div>`}
+function aiSum(btn){const b=cur();aiRun(btn,'sum',`Write a 100-word client-friendly executive summary of this digital-visibility audit. Scores (% of checklist done): ${Object.keys(CHECKS).map(a=>a+' '+areaScore(b,a)+'%').join(', ')}; overall ${score(b)}%. AI mention rate: ${b.log.length?Math.round(b.log.filter(x=>x.m).length/b.log.length*100)+'%':'not tested'}. Top gaps: ${pend(b).slice(0,5).map(x=>x[1]).join('; ')}. Plain language, no jargon, no invented numbers.`)}
+const pend=b=>{const o=[];for(const a in CHECKS)CHECKS[a].forEach((c,i)=>{if(!b.checks[a+i])o.push([a,c])});return o};
+/* ================= EXTENSIONS ================= */
+const today=()=>new Date().toISOString().slice(0,10);
+const val=id=>$('#'+id)?.value||'';
+const lget=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+const lset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function ensure(b){b.tasks??=[];b.ranks??={};b.rivals??=[];b.posts??=[];b.reviews??=[];b.cit??={};b.locs??=[];b.prospects??=[];b.psi??=[];b.faq??='';b.log??=[];b.checks??={};b.pages??='/\n/about\n/contact'}
+const addItem=(k,o)=>{const b=cur();b[k].push({id:uid(),...o});save();render()};
+const delItem=(k,i)=>{cur()[k].splice(i,1);save();render()};
+const setItem=(k,i,f,v)=>{cur()[k][i][f]=v;save()};
+const setItemR=(k,i,f,v)=>{setItem(k,i,f,v);render()};
+function csv(t){return t.split(/\r?\n/).filter(l=>l.trim()).map(l=>{const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch=='"'&&l[i+1]=='"'){c+='"';i++}else if(ch=='"')q=false;else c+=ch}else if(ch=='"')q=true;else if(ch==','){o.push(c);c=''}else c+=ch}o.push(c);return o.map(x=>x.trim())})}
+const csvOut=rows=>rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+function dlText(text,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;a.click()}
+const sel=(id,opts,v,extra)=>`<select id="${id}" ${extra||''}>${opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+const host=u=>{try{return new URL(/^https?:/.test(u)?u:'https://'+u).hostname.replace(/^www\./,'')}catch(e){return''}};
+const scCls=n=>n>=90?'pass':n>=50?'warn':'fail';
+
+/* ---- 5. TASKS ---- */
+const ORDER=['todo','doing','done'];
+function TSK(b){const cols=[['todo','To do'],['doing','Doing'],['done','Done']],t=today();
+ return `<div class="card"><h2>New task</h2><div class="grid"><div><label>Title</label><input id="tkt"></div><div><label>Area</label>${sel('tka',['General',...Object.keys(CHECKS)])}</div><div><label>Assignee</label><input id="tkw"></div><div><label>Due</label><input id="tkd" type="date"></div><div><label>Priority</label>${sel('tkp',['High','Medium','Low'],'Medium')}</div></div><div class="row"><button class="p" onclick="addTask()">Add task</button><button onclick="gapTasks()">Import gaps from checklists</button></div><p class="mu">Moving a checklist-imported task to Done ticks the checklist item automatically.</p></div>
+ <div class="kb">${cols.map(([k,n])=>`<div class="card"><h2>${n} (${b.tasks.filter(x=>x.s===k).length})</h2>${b.tasks.map((x,i)=>x.s!==k?'':`<div class="tk ${x.due&&x.due<t&&k!=='done'?'late':''}"><b>${esc(x.title)}</b><div class="mu"><span class="pill">${esc(x.area)}</span><span class="pill">${x.pri}</span>${x.who?'👤 '+esc(x.who)+' ':''}${x.due?'📅 '+x.due:''}</div><div class="row">${k!=='todo'?`<button onclick="mvTask(${i},-1)">←</button>`:''}${k!=='done'?`<button onclick="mvTask(${i},1)">→</button>`:''}<button onclick="delItem('tasks',${i})">×</button></div></div>`).join('')}</div>`).join('')}</div>`}
+function addTask(){const t=val('tkt').trim();if(!t)return;addItem('tasks',{title:t,area:val('tka'),who:val('tkw'),due:val('tkd'),pri:val('tkp'),s:'todo'})}
+function gapTasks(){const b=cur();let n=0;for(const a in CHECKS)CHECKS[a].forEach((c,i)=>{if(n<25&&!b.checks[a+i]&&!b.tasks.some(t=>t.src===a+i)){b.tasks.push({id:uid(),title:c,area:a,who:'',due:'',pri:'Medium',s:'todo',src:a+i});n++}});save();render()}
+function mvTask(i,d){const b=cur(),t=b.tasks[i];t.s=ORDER[Math.max(0,Math.min(2,ORDER.indexOf(t.s)+d))];if(t.s==='done'&&t.src)b.checks[t.src]=true;save();render()}
+
+/* ---- 6. RANKS ---- */
+function spark(a){if(a.length<2)return'–';const mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1,pts=a.map((p,i)=>`${(i/(a.length-1)*100).toFixed(1)},${(2+(p-mn)/r*20).toFixed(1)}`).join(' ');return `<svg width="100" height="24" viewBox="0 0 100 24"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`}
+function RNK(b){const ks=Object.keys(b.ranks);
+ return `<div class="card"><h2>Add / update ranking</h2><p class="mu">Position 1 = best. Enter manually, import CSV, or pull from Search Console on the Data tab.</p><div class="grid"><div><label>Keyword</label><input id="rk" list="kwl"><datalist id="kwl">${ks.map(k=>`<option value="${esc(k)}">`).join('')}</datalist></div><div><label>Position</label><input id="rp" type="number" min="1" step="0.1"></div><div><label>Date</label><input id="rd" type="date" value="${today()}"></div></div><div class="row"><button class="p" onclick="addRank()">Save</button></div><label>Bulk CSV: keyword,position[,date]</label><textarea id="rcsv" style="min-height:70px"></textarea><div class="row"><button onclick="impRank()">Import CSV</button><button onclick="expRank()">Export CSV</button></div></div>
+ <div class="card"><h2>Rankings</h2>${ks.length?`<table><tr><th>Keyword</th><th>Latest</th><th>Δ</th><th>Best</th><th>Trend</th><th></th></tr>${ks.map(k=>{const a=[...b.ranks[k]].sort((x,y)=>x.d<y.d?-1:1),l=a[a.length-1],pr=a[a.length-2],ch=pr?+(pr.p-l.p).toFixed(1):0;return `<tr><td>${esc(k)}</td><td><b>${l.p}</b> <span class="mu">${l.d}</span></td><td class="${ch>0?'pass':ch<0?'fail':''}">${pr?(ch>0?'▲ '+ch:ch<0?'▼ '+-ch:'–'):'new'}</td><td>${Math.min(...a.map(x=>x.p))}</td><td>${spark(a.map(x=>x.p))}</td><td><button onclick="delRank(${JSON.stringify(k).replace(/"/g,'&quot;')})">×</button></td></tr>`}).join('')}</table>`:'<p class="mu">No keywords tracked yet.</p>'}</div>`}
+function putRank(k,p,d){const b=cur();k=k.trim();p=parseFloat(p);if(!k||isNaN(p))return false;const a=b.ranks[k]=b.ranks[k]||[],e=a.find(x=>x.d===d);if(e)e.p=p;else a.push({d,p});return true}
+function addRank(){if(putRank(val('rk'),val('rp'),val('rd')||today())){save();render()}}
+function impRank(){let n=0;csv(val('rcsv')).forEach(r=>{if(putRank(r[0],r[1],r[2]||today()))n++});save();render();alert(n+' rows imported')}
+function expRank(){const b=cur();dlText(csvOut([['keyword','position','date'],...Object.entries(b.ranks).flatMap(([k,a])=>a.map(x=>[k,x.p,x.d]))]),'rankings.csv','text/csv')}
+function delRank(k){delete cur().ranks[k];save();render()}
+
+/* ---- 4. RIVALS ---- */
+function metrics(html){const d=new DOMParser().parseFromString(html,'text/html'),txt=(d.body?.textContent||'').replace(/\s+/g,' ').trim(),ld=[...d.querySelectorAll('script[type="application/ld+json"]')].map(x=>x.textContent).join(' '),im=[...d.querySelectorAll('img')];
+ return{title:d.title.trim().length,meta:(d.querySelector('meta[name=description]')?.content||'').length,h1:d.querySelectorAll('h1').length,h2:d.querySelectorAll('h2').length,words:txt?txt.split(' ').length:0,imgs:im.length,noalt:im.filter(i=>!i.getAttribute('alt')).length,types:[...new Set([...ld.matchAll(/"@type"\s*:\s*"([^"]+)"/g)].map(m=>m[1]))].join(', '),faq:/FAQPage/.test(ld),qh:[...d.querySelectorAll('h2,h3')].filter(x=>/\?$/.test(x.textContent.trim())).length,lists:d.querySelectorAll('ul,ol,table').length,canon:!!d.querySelector('link[rel=canonical]'),og:!!d.querySelector('meta[property="og:title"]')}}
+const RM=[['words','Words'],['h2','H2s'],['qh','Question headings'],['lists','Lists/tables'],['imgs','Images'],['noalt','Missing alt'],['title','Title len'],['meta','Meta len']];
+function RIV(b){const own=b.rivals.find(r=>r.own);
+ return `<div class="card"><h2>Add a page to compare</h2><p class="mu">Paste each page's HTML (View Source → copy). Add <b>your</b> page too and tick "this is mine". Browsers can't fetch other sites directly, so this is manual by design.</p><div class="grid"><div><label>Name</label><input id="rvn"></div><div><label>URL</label><input id="rvu"></div><div><label class="chk" style="color:inherit"><input id="rvo" type="checkbox"> This is my page</label></div></div><label>Page HTML</label><textarea id="rvh"></textarea><div class="row"><button class="p" onclick="addRival()">Analyze & add</button></div></div>
+ <div class="card"><h2>Comparison</h2>${b.rivals.length?`<table><tr><th>Page</th>${RM.map(m=>`<th>${m[1]}</th>`).join('')}<th>FAQ schema</th><th>Schema types</th><th></th></tr>${b.rivals.map((r,i)=>`<tr style="${r.own?'background:var(--bg);font-weight:600':''}"><td>${esc(r.name)}${r.own?' (you)':''}</td>${RM.map(m=>`<td>${r.m[m[0]]}</td>`).join('')}<td>${r.m.faq?'✔':'✖'}</td><td>${esc(r.m.types||'—')}</td><td><button onclick="delItem('rivals',${i})">×</button></td></tr>`).join('')}</table><h3>Gaps vs competitors</h3>${rivIns(b)}<div class="row"><button class="p" onclick="aiRiv(this)">✨ AI gap analysis</button></div>${ta('rvout',160)}`:'<p class="mu">Nothing added yet.</p>'}</div>`}
+function rivIns(b){const own=b.rivals.find(r=>r.own),rs=b.rivals.filter(r=>!r.own);if(!own||!rs.length)return'<p class="mu">Add your page and at least one competitor.</p>';
+ return '<ul>'+['words','h2','qh','lists','imgs'].map(k=>{const avg=rs.reduce((s,r)=>s+r.m[k],0)/rs.length,me=own.m[k],lab=RM.find(x=>x[0]===k)[1];return `<li class="${me<avg*0.8?'fail':'pass'}">${lab}: you ${me} vs competitor avg ${avg.toFixed(0)}${me<avg*0.8?' — behind':''}</li>`}).join('')+(rs.some(r=>r.m.faq)&&!own.m.faq?'<li class="fail">Competitors use FAQPage schema; you do not</li>':'')+'</ul>'}
+function addRival(){const h=val('rvh');if(!h.trim())return;addItem('rivals',{name:val('rvn')||host(val('rvu'))||'Page',url:val('rvu'),own:$('#rvo').checked,m:metrics(h)})}
+const aiRiv=btn=>aiRun(btn,'rvout','Compare my page with competitors using these on-page metrics (JSON). Give a prioritised list of the 8 changes most likely to close the gap, with reasoning. Metrics:\n'+JSON.stringify(cur().rivals.map(r=>({name:r.name,mine:!!r.own,...r.m}))));
+
+/* ---- 7. PUBLISH ---- */
+const PLATS=['Instagram','Facebook','LinkedIn','X','TikTok','YouTube','Google Business'];
+function PUB(b){const hook=lget('gs_hook');
+ return `<div class="card"><h2>Post queue</h2><p class="mu">Build posts here, then publish via one-click share links, or send to Zapier/Make/n8n/Postiz through a webhook. Direct posting to platforms requires each platform's approved API, so I haven't faked it.</p>
+ <div class="row"><button class="p" onclick="impCal()">Import from SMM calendar</button><button onclick="aiCaps(this)">✨ AI-write captions</button><button onclick="expPosts()">Export CSV</button><span id="pubs" class="mu"></span></div>
+ <div class="grid" style="margin-top:8px"><div><label>Platform</label>${sel('npp',PLATS)}</div><div><label>Date</label><input id="npd" type="date" value="${today()}"></div></div><label>Text</label><textarea id="npt" style="min-height:60px;font-family:inherit"></textarea><div class="row"><button class="p" onclick="newPost()">Add post</button></div>
+ <label>Webhook URL (Zapier / Make / n8n / Postiz; stored only in this browser)</label><input value="${esc(hook)}" oninput="lset('gs_hook',this.value)" placeholder="https://hooks.zapier.com/…"></div>
+ ${b.posts.length?b.posts.map((p,i)=>`<div class="card"><div class="row" style="margin:0"><input type="date" value="${p.date}" style="width:150px" onchange="setItem('posts',${i},'date',this.value)"><select onchange="setItemR('posts',${i},'platform',this.value)">${PLATS.map(x=>`<option ${x===p.platform?'selected':''}>${x}</option>`).join('')}</select><select onchange="setItem('posts',${i},'status',this.value)">${['draft','ready','sent','posted'].map(x=>`<option ${x===p.status?'selected':''}>${x}</option>`).join('')}</select>${p.idea?`<span class="mu">idea: ${esc(p.idea)}</span>`:''}</div><textarea style="min-height:70px;font-family:inherit;margin-top:6px" oninput="setItem('posts',${i},'text',this.value)">${esc(p.text)}</textarea><div class="row"><button onclick="openPost(${i})">Open / share</button><button onclick="sendHook(${i})">Send to webhook</button><button onclick="delItem('posts',${i})">×</button></div></div>`).join(''):'<p class="mu">Queue is empty.</p>'}`}
+function newPost(){const t=val('npt').trim();if(t)addItem('posts',{date:val('npd'),platform:val('npp'),text:t,status:'draft'})}
+function impCal(){const b=cur();if(!b.calRows){$('#pubs').textContent='Generate a calendar in the SMM tab first.';return}b.calRows.slice(1).forEach(r=>b.posts.push({id:uid(),date:r[1],platform:r[2],idea:r[4],text:'',status:'draft'}));save();render()}
+async function aiCaps(btn){const b=cur(),todo=b.posts.filter(p=>!p.text).slice(0,15);if(!todo.length){$('#pubs').textContent='No empty posts.';return}btn.disabled=true;let n=0;
+ try{for(const p of todo){$('#pubs').textContent=`Writing ${++n}/${todo.length}…`;p.text=await callAI(ctx(b)+`\n\nTASK: Write one ready-to-post ${p.platform} caption (with CTA, hashtags if native) for this idea: "${p.idea}". Return only the caption.`)}}catch(e){$('#pubs').textContent='AI error: '+e.message}
+ save();btn.disabled=false;render()}
+function openPost(i){const b=cur(),p=b.posts[i],t=encodeURIComponent(p.text),q={X:'https://twitter.com/intent/tweet?text='+t,LinkedIn:'https://www.linkedin.com/feed/?shareActive=true&text='+t,Facebook:'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(b.website||'')+'&quote='+t}[p.platform];
+ if(q)window.open(q,'_blank','noopener');else navigator.clipboard.writeText(p.text).then(()=>alert('Caption copied — paste it into '+p.platform+'.')).catch(()=>alert('Copy was blocked by the browser. Select the text in the queue and copy it manually.'))}
+async function sendHook(i){const b=cur(),p=b.posts[i],u=lget('gs_hook');if(!u)return alert('Add a webhook URL first');
+ try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({business:b.name,website:b.website,platform:p.platform,date:p.date,text:p.text})});p.status='sent';save();render();alert('Sent (browser cannot read the response; check your automation).')}catch(e){alert('Failed: '+e.message)}}
+function expPosts(){dlText(csvOut([['date','platform','text','status'],...cur().posts.map(p=>[p.date,p.platform,p.text,p.status])]),'post-queue.csv','text/csv')}
+
+/* ---- 9. LOCAL ---- */
+const DIRS=['Google Business Profile','Bing Places','Apple Business Connect','Yelp','Facebook','Better Business Bureau','Yellow Pages','Foursquare','Nextdoor','Trustpilot','LinkedIn Company','Angi','Thumbtack','MapQuest','Manta','Hotfrog','Cylex','Chamber of Commerce'];
+const CST=['Not listed','Claimed','Needs fix','Verified'];
+function LOC(b){const ver=DIRS.filter(d=>b.cit[d]?.s==='Verified').length;
+ return `<div class="card"><h2>Citation tracker — ${ver}/${DIRS.length} verified</h2><div class="bar"><i style="width:${Math.round(ver/DIRS.length*100)}%"></i></div><table><tr><th>Directory</th><th>Status</th><th>Listing URL</th></tr>${DIRS.map((d,i)=>{const c=b.cit[d]||{s:'Not listed',u:''};return `<tr><td>${d}</td><td><select onchange="setCit('${d}','s',this.value)">${CST.map(x=>`<option ${x===c.s?'selected':''}>${x}</option>`).join('')}</select></td><td><input value="${esc(c.u)}" oninput="setCit('${d}','u',this.value)"></td></tr>`}).join('')}</table></div>
+ <div class="card"><h2>NAP consistency checker</h2><p class="mu">One line per listing: <code>source | name | address | phone</code>. Compared against the Business tab (name, street address, phone). Fuzzy on St/Street, punctuation, phone formatting.</p><textarea id="napin" style="min-height:90px" placeholder="Yelp | ${esc(b.name)} | ${esc(b.address||'123 Main St')} | ${esc(b.phone||'555-123-4567')}"></textarea><div class="row"><button class="p" onclick="napCheck()">Check</button></div><div id="napout"></div></div>
+ <div class="card"><h2>Multi-location</h2><div class="grid"><div><label>Location name</label><input id="lcn"></div><div><label>Street address</label><input id="lca"></div><div><label>City</label><input id="lcc"></div><div><label>Phone</label><input id="lcp"></div><div><label>Page path</label><input id="lcu" placeholder="/locations/austin"></div></div><div class="row"><button class="p" onclick="addLoc()">Add location</button></div>
+ ${b.locs.length?`<table><tr><th>Name</th><th>Address</th><th>Phone</th><th>Path</th><th></th></tr>${b.locs.map((l,i)=>`<tr><td>${esc(l.name)}</td><td>${esc(l.address)}, ${esc(l.city)}</td><td>${esc(l.phone)}</td><td>${esc(l.path)}</td><td><button onclick="delItem('locs',${i})">×</button></td></tr>`).join('')}</table><div class="row"><button class="p" onclick="locSchema()">Generate schema per location</button></div>${ta('locout',200)}`:''}</div>`}
+function setCit(d,f,v){const b=cur();b.cit[d]=b.cit[d]||{s:'Not listed',u:''};b.cit[d][f]=v;save();if(f==='s')render()}
+const nz=s=>String(s||'').toLowerCase().replace(/\bstreet\b/g,'st').replace(/\bavenue\b/g,'ave').replace(/\broad\b/g,'rd').replace(/\bboulevard\b/g,'blvd').replace(/\bsuite\b/g,'ste').replace(/\bdrive\b/g,'dr').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const ph=s=>String(s||'').replace(/\D/g,'').slice(-10);
+function napCheck(){const b=cur(),rows=val('napin').split('\n').filter(x=>x.trim());$('#napout').innerHTML='<table><tr><th>Source</th><th>Name</th><th>Address</th><th>Phone</th></tr>'+rows.map(l=>{const [s,n,a,p]=l.split('|').map(x=>x.trim());return `<tr><td>${esc(s)}</td>${[[nz(n)===nz(b.name),n],[nz(a)===nz(b.address),a],[ph(p)===ph(b.phone),p]].map(([ok,t])=>`<td class="${ok?'pass':'fail'}">${ok?'✔':'✖'} ${esc(t||'')}</td>`).join('')}</tr>`}).join('')+'</table>'}
+function addLoc(){if(val('lcn'))addItem('locs',{name:val('lcn'),address:val('lca'),city:val('lcc'),phone:val('lcp'),path:val('lcu')})}
+function locSchema(){const b=cur(),base=(b.website||'').replace(/\/$/,'');out('locout','<script type="application/ld+json">\n'+JSON.stringify(b.locs.map(l=>({'@context':'https://schema.org','@type':'LocalBusiness',name:`${b.name} – ${l.name}`,url:base+(l.path||''),telephone:l.phone,address:{'@type':'PostalAddress',streetAddress:l.address,addressLocality:l.city},parentOrganization:{'@type':'Organization',name:b.name,url:b.website}})),null,2)+'\n<\/script>\n\nLOCATION PAGE OUTLINE (one per location, unique content!)\nH1: '+svc(b)[0]+' in {City} | '+b.name+'\n- Local intro (who you serve in {City}, neighbourhoods)\n- Embedded map + address + hours + phone\n- Services available at this location\n- Local reviews / testimonials\n- Location-specific FAQ (parking, hours, service area)\n- LocalBusiness schema above')}
+
+/* ---- 8. REVIEWS ---- */
+function REV(b){const R=b.reviews,avg=R.length?(R.reduce((s,r)=>s+(+r.stars||0),0)/R.length):0,link=b.placeId?`https://search.google.com/local/writereview?placeid=${b.placeId}`:'';
+ return `<div class="card"><h2>Review requests</h2><label>Google Place ID (<a href="https://developers.google.com/maps/documentation/places/web-service/place-id" target="_blank" rel="noopener">find it here</a>)</label><input value="${esc(b.placeId||'')}" oninput="upd('placeId',this.value)" onchange="render()">
+ ${link?`<p>Review link: <a href="${link}" target="_blank" rel="noopener">${link}</a></p><img alt="QR" src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(link)}"><p class="mu">QR image is generated by api.qrserver.com (a third-party request containing only your review link).</p>`:'<p class="mu">Add a Place ID to get your direct review link and QR code.</p>'}
+ <div class="row"><button class="p" onclick="reqTpl()">Generate request messages</button></div>${ta('reqout',200)}</div>
+ <div class="card"><h2>Review log — ${R.length?avg.toFixed(1)+'★ avg · '+R.length+' reviews · '+Math.round(R.filter(r=>r.reply).length/R.length*100)+'% replied':'no reviews yet'}</h2>${[5,4,3,2,1].map(s=>{const n=R.filter(r=>+r.stars===s).length;return `<div class="row" style="margin:2px 0"><span style="width:30px">${s}★</span><div class="bar" style="flex:1"><i style="width:${R.length?n/R.length*100:0}%"></i></div><span class="mu">${n}</span></div>`}).join('')}
+ <div class="grid" style="margin-top:10px"><div><label>Date</label><input id="rvd" type="date" value="${today()}"></div><div><label>Platform</label>${sel('rvp',['Google','Facebook','Yelp','Trustpilot','Other'])}</div><div><label>Stars</label>${sel('rvs',['5','4','3','2','1'])}</div><div><label>Author</label><input id="rva"></div></div><label>Review text</label><textarea id="rvt" style="min-height:60px;font-family:inherit"></textarea><div class="row"><button class="p" onclick="addReview()">Add review</button></div>
+ <label>Bulk CSV: date,platform,stars,author,text</label><textarea id="rvc" style="min-height:60px"></textarea><div class="row"><button onclick="impReviews()">Import CSV</button></div></div>
+ ${R.map((r,i)=>`<div class="card"><b>${'★'.repeat(+r.stars)}${'☆'.repeat(5-r.stars)}</b> <span class="mu">${r.platform} · ${r.date} · ${esc(r.author)}</span><p>${esc(r.text)}</p><textarea style="min-height:60px;font-family:inherit" placeholder="Your reply…" oninput="setItem('reviews',${i},'reply',this.value)">${esc(r.reply||'')}</textarea><div class="row"><button onclick="tplReply(${i})">Template reply</button><button onclick="aiReply(${i},this)">✨ AI reply</button><button onclick="delItem('reviews',${i})">×</button></div></div>`).join('')}`}
+function reqTpl(){const b=cur(),l=b.placeId?`https://search.google.com/local/writereview?placeid=${b.placeId}`:'[review link]';out('reqout',`SMS\nHi {first name}, thanks for choosing ${b.name}! If you were happy with our ${svc(b)[0]}, would you leave a quick review? It takes 30 seconds: ${l}\n\nEMAIL\nSubject: How did we do, {first name}?\n\nHi {first name},\nThank you for trusting ${b.name}. Your feedback helps neighbours${b.city?' in '+b.city:''} find us. Could you spare a minute?\n${l}\n\nThank you!\n${b.name}\n\nWHATSAPP\nHi {first name} 👋 Thanks for choosing ${b.name}. Would you mind sharing your experience? ${l}\n\nTIP: ask right after a successful job, and never offer incentives for reviews (against Google policy).`)}
+function addReview(){addItem('reviews',{date:val('rvd'),platform:val('rvp'),stars:val('rvs'),author:val('rva'),text:val('rvt'),reply:''})}
+function impReviews(){const b=cur();csv(val('rvc')).forEach(r=>{if(r[2]&&!isNaN(+r[2]))b.reviews.push({id:uid(),date:r[0]||today(),platform:r[1]||'Google',stars:r[2],author:r[3]||'',text:r[4]||'',reply:''})});save();render()}
+function tplReply(i){const b=cur(),r=b.reviews[i],n=r.author?r.author.split(' ')[0]:'there';r.reply=+r.stars>=4?`Thank you so much, ${n}! We're thrilled you had a great experience with ${b.name}. Your kind words mean a lot to the team — we look forward to helping you again.`:+r.stars===3?`Thanks for the feedback, ${n}. We're glad parts of your visit went well and we'd love to make the rest great. Please contact us${b.phone?' at '+b.phone:''} so we can improve.`:`We're sorry, ${n}, that we fell short. This isn't the standard we aim for at ${b.name}. Please contact us${b.phone?' at '+b.phone:''}${b.email?' or '+b.email:''} so we can make it right.`;save();render()}
+async function aiReply(i,btn){const b=cur(),r=b.reviews[i];btn.disabled=true;btn.textContent='⏳';try{r.reply=await callAI(ctx(b)+`\n\nTASK: Write a warm, specific, professional public reply (≤80 words) to this ${r.stars}-star ${r.platform} review by ${r.author||'a customer'}: "${r.text}". Don't invent facts or offer compensation. Return only the reply.`);save();render()}catch(e){alert('AI error: '+e.message);btn.disabled=false;btn.textContent='✨ AI reply'}}
+
+/* ---- 10. LINKS ---- */
+const PST=['Prospect','Contacted','Replied','Won','Lost'],PTY=['Guest post','Directory','Resource page','Press / HARO','Partner','Broken link','Unlinked mention'];
+function LNK(b){const ind=b.industry||svc(b)[0],c=b.city||'',q=[`"${ind}" "write for us"`,`"${ind}" "guest post" ${c}`,`${ind} ${c} intitle:resources inurl:links`,`${ind} "submit your business" OR "add listing"`,`${c} local blog ${ind}`,`site:reddit.com ${ind} ${c} recommendations`,`"${b.name}" -site:${host(b.website)||'example.com'}`];
+ return `<div class="card"><h2>Pipeline</h2>${PST.map(s=>`<span class="pill">${s}: ${b.prospects.filter(p=>p.s===s).length}</span>`).join('')}</div>
+ <div class="card"><h2>Find prospects (opens Google)</h2>${q.map(x=>`<div><a href="https://www.google.com/search?q=${encodeURIComponent(x)}" target="_blank" rel="noopener">${esc(x)}</a></div>`).join('')}</div>
+ <div class="card"><h2>Add prospect</h2><div class="grid"><div><label>Site / URL</label><input id="lpu"></div><div><label>Type</label>${sel('lpt',PTY)}</div><div><label>Contact</label><input id="lpc"></div><div><label>Follow-up</label><input id="lpf" type="date"></div></div><label>Note</label><input id="lpn"><div class="row"><button class="p" onclick="addProspect()">Add</button><button onclick="expProspects()">Export CSV</button></div></div>
+ ${b.prospects.map((p,i)=>`<div class="card"><div class="row" style="margin:0"><b>${esc(p.url)}</b><span class="pill">${p.type}</span><select onchange="setItemR('prospects',${i},'s',this.value)">${PST.map(x=>`<option ${x===p.s?'selected':''}>${x}</option>`).join('')}</select><input type="date" value="${p.fu||''}" style="width:150px" onchange="setItem('prospects',${i},'fu',this.value)">${p.fu&&p.fu<=today()&&p.s==='Contacted'?'<b class="fail">follow up!</b>':''}</div><div class="mu">${esc(p.contact)} ${esc(p.note)}</div>${p.email?`<textarea style="min-height:110px;font-family:inherit;margin-top:6px" oninput="setItem('prospects',${i},'email',this.value)">${esc(p.email)}</textarea>`:''}<div class="row"><button onclick="aiOutreach(${i},this)">✨ Outreach email</button><button onclick="delItem('prospects',${i})">×</button></div></div>`).join('')}`}
+function addProspect(){if(val('lpu'))addItem('prospects',{url:val('lpu'),type:val('lpt'),contact:val('lpc'),fu:val('lpf'),note:val('lpn'),s:'Prospect',email:''})}
+async function aiOutreach(i,btn){const b=cur(),p=b.prospects[i];btn.disabled=true;btn.textContent='⏳';try{p.email=await callAI(ctx(b)+`\n\nTASK: Write a short (≤120 words), personalised, non-spammy outreach email for a "${p.type}" opportunity on ${p.url}${p.contact?' (contact: '+p.contact+')':''}. ${p.note?'Context: '+p.note+'. ':''}Offer genuine value, one clear ask, subject line first. Use [placeholders] for anything unknown.`);save();render()}catch(e){alert('AI error: '+e.message);btn.disabled=false;btn.textContent='✨ Outreach email'}}
+function expProspects(){dlText(csvOut([['url','type','contact','status','follow-up','note'],...cur().prospects.map(p=>[p.url,p.type,p.contact,p.s,p.fu,p.note])]),'prospects.csv','text/csv')}
+
+/* ---- 11. LANGUAGES ---- */
+const LOCS=['en-US','en-GB','en-CA','en-AU','es-ES','es-MX','fr-FR','fr-CA','de-DE','it-IT','pt-BR','pt-PT','nl-NL','hi-IN','ar-SA','ja-JP','ko-KR','zh-CN'];
+function LNG(b){return `<div class="card"><h2>hreflang generator</h2><div class="grid"><div><label>Base URL</label><input id="hbase" value="${esc(b.website||'')}"></div><div><label>URL structure</label><select id="hmode"><option value="dir">Subdirectory /es-mx/</option><option value="sub">Subdomain es.example.com</option><option value="qs">Query ?lang=es-MX</option></select></div><div><label>x-default locale</label>${sel('hdef',LOCS)}</div></div><div class="grid" style="margin-top:8px">${LOCS.map((l,i)=>`<label class="chk" style="color:inherit;font-size:14px;margin:0"><input type="checkbox" class="loc" value="${l}" ${i<2?'checked':''}> ${l}</label>`).join('')}</div><div class="row"><button class="p" onclick="genHref()">Generate</button></div>${ta('hout',220)}</div>
+ <div class="card"><h2>AI translate & localise</h2><div class="grid"><div><label>Target language / market</label><input id="tlang" value="Spanish (Mexico)"></div></div><label>Source text</label><textarea id="tsrc" style="min-height:120px;font-family:inherit"></textarea><div class="row"><button class="p" onclick="aiTrans(this)">✨ Translate</button></div>${ta('tout',200)}</div>`}
+function genHref(){const b=cur(),base=(val('hbase')||b.website||'https://example.com').replace(/\/$/,''),mode=val('hmode'),ls=[...document.querySelectorAll('.loc:checked')].map(x=>x.value),def=val('hdef');
+ const u=l=>mode==='dir'?`${base}/${l.toLowerCase()}/`:mode==='sub'?base.replace(/^(https?:\/\/)(www\.)?/,`$1${l.toLowerCase()}.`)+'/':`${base}/?lang=${l}`,L=ls.map(l=>[l,u(l)]);
+ out('hout','<!-- put in <head> of EVERY language version; each page must list all versions incl. itself -->\n'+L.map(([l,x])=>`<link rel="alternate" hreflang="${l}" href="${x}" />`).join('\n')+(L.find(x=>x[0]===def)?`\n<link rel="alternate" hreflang="x-default" href="${L.find(x=>x[0]===def)[1]}" />`:'')+'\n\n<!-- sitemap alternative -->\n<url>\n  <loc>'+(L[0]?L[0][1]:base)+'</loc>\n'+L.map(([l,x])=>`  <xhtml:link rel="alternate" hreflang="${l}" href="${x}"/>`).join('\n')+'\n</url>')}
+const aiTrans=btn=>aiRun(btn,'tout',`Translate and localise into ${val('tlang')}. Adapt idioms and examples to the market, keep brand names, HTML tags and {placeholders} intact, and keep SEO titles ≤60 chars and meta descriptions ≤155 chars if applicable. Also suggest 5 native-language target keywords at the end. Source:\n\n${val('tsrc')}`);
+
+/* ---- 2. DATA (PSI + GSC) ---- */
+function psiHtml(o){return `<h3>${esc(o.url)} · ${o.st} · ${o.d}</h3>${[['Performance',o.perf],['SEO',o.seo],['Accessibility',o.a11y],['Best practices',o.bp]].map(([n,s])=>`<span class="pill"><b class="${scCls(s)}">${s}</b> ${n}</span>`).join('')}<div class="mu">LCP ${o.lcp||'–'} · CLS ${o.cls||'–'} · TBT ${o.tbt||'–'} · FCP ${o.fcp||'–'} ${o.field?'· Real-user verdict: <b>'+o.field+'</b>':''}</div>${o.opp?.length?'<h3>Top opportunities</h3><ul>'+o.opp.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':''}`}
+let gTok=null,gscRows=[];
+function DAT(b){return `<div class="card"><h2>PageSpeed Insights — Core Web Vitals (free Google API)</h2><div class="grid"><div><label>URL</label><input id="psu" value="${esc(b.website||'')}"></div><div><label>Strategy</label><select id="pss"><option>mobile</option><option>desktop</option></select></div><div><label>API key (optional)</label><input id="psk" type="password" value="${esc(lget('gs_psikey'))}"></div></div><div class="row"><button class="p" onclick="runPSI(this)">Run test</button><span id="psm" class="mu"></span></div><div>${b.psiLast?psiHtml(b.psiLast):''}</div>${b.psi.length?`<h3>History</h3><table><tr><th>Date</th><th></th><th>Perf</th><th>SEO</th><th>A11y</th><th>BP</th><th>LCP</th><th>CLS</th></tr>${b.psi.slice(-10).reverse().map(o=>`<tr><td>${o.d}</td><td>${o.st}</td><td class="${scCls(o.perf)}">${o.perf}</td><td class="${scCls(o.seo)}">${o.seo}</td><td class="${scCls(o.a11y)}">${o.a11y}</td><td class="${scCls(o.bp)}">${o.bp}</td><td>${o.lcp||''}</td><td>${o.cls||''}</td></tr>`).join('')}</table>`:''}</div>
+ <div class="card"><h2>Google Search Console → rank tracker</h2><p class="mu">Needs a Google OAuth <b>Web</b> client ID (Cloud Console → enable Search Console API → Credentials). Add the exact URL where you host this page as an authorised JavaScript origin — it will not work from a <code>file://</code> page. Read-only scope.</p><div class="grid"><div><label>OAuth client ID</label><input id="gcid" value="${esc(lget('gs_gclient'))}"></div><div><label>Property</label><select id="gsite"></select></div></div><div class="row"><button class="p" onclick="gscConnect()">Connect</button><button onclick="gscPull(this)">Pull last 28 days</button><button onclick="gscImport()">Add to rank tracker</button><span id="gscs" class="mu"></span></div><div id="gscout"></div></div>`}
+async function runPSI(btn){const u=val('psu'),st=val('pss'),key=val('psk');lset('gs_psikey',key);if(!u)return;btn.disabled=true;$('#psm').textContent='Running (10–40s)…';
+ try{const q=new URLSearchParams({url:u,strategy:st});['performance','seo','accessibility','best-practices'].forEach(c=>q.append('category',c));if(key)q.set('key',key);
+  const r=await fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?'+q),j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+  const L=j.lighthouseResult,C=L.categories,A=L.audits,sc=k=>Math.round((C[k]?.score||0)*100),dv=k=>A[k]?.displayValue;
+  const opp=Object.values(A).filter(a=>a.details?.type==='opportunity'&&a.score!=null&&a.score<0.9).sort((x,y)=>(y.details.overallSavingsMs||0)-(x.details.overallSavingsMs||0)).slice(0,6).map(a=>a.title+(a.displayValue?' — '+a.displayValue:''));
+  const o={d:today(),url:u,st,perf:sc('performance'),seo:sc('seo'),a11y:sc('accessibility'),bp:sc('best-practices'),lcp:dv('largest-contentful-paint'),cls:dv('cumulative-layout-shift'),tbt:dv('total-blocking-time'),fcp:dv('first-contentful-paint'),field:j.loadingExperience?.overall_category,opp},b=cur();b.psi.push(o);b.psiLast=o;save();render()}
+ catch(e){$('#psm').textContent='Error: '+e.message;btn.disabled=false}}
+function gscConnect(){const id=val('gcid').trim();lset('gs_gclient',id);if(!id)return alert('Paste your OAuth client ID');
+ const go=()=>google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/webmasters.readonly',callback:async r=>{if(r.error)return $('#gscs').textContent='Auth error: '+r.error;gTok=r.access_token;try{const j=await gfetch('https://www.googleapis.com/webmasters/v3/sites');$('#gsite').innerHTML=(j.siteEntry||[]).map(s=>`<option>${esc(s.siteUrl)}</option>`).join('');$('#gscs').textContent='Connected — choose a property.'}catch(e){$('#gscs').textContent=e.message}}}).requestAccessToken();
+ if(window.google?.accounts)go();else{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=go;s.onerror=()=>$('#gscs').textContent='Could not load Google sign-in script';document.head.appendChild(s)}}
+async function gfetch(u,body){const r=await fetch(u,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+gTok,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}),j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);return j}
+async function gscPull(){const site=val('gsite');if(!gTok||!site)return alert('Connect first and pick a property');const end=new Date(Date.now()-3*864e5),st=new Date(end-27*864e5),f=d=>d.toISOString().slice(0,10);
+ try{const j=await gfetch(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`,{startDate:f(st),endDate:f(end),dimensions:['query'],rowLimit:100});gscRows=j.rows||[];
+  $('#gscout').innerHTML=`<p><b>${gscRows.reduce((s,r)=>s+r.clicks,0)}</b> clicks · <b>${gscRows.reduce((s,r)=>s+r.impressions,0)}</b> impressions (top ${gscRows.length} queries)</p><table><tr><th>Query</th><th>Clicks</th><th>Impr.</th><th>CTR</th><th>Avg pos</th></tr>${gscRows.slice(0,30).map(r=>`<tr><td>${esc(r.keys[0])}</td><td>${r.clicks}</td><td>${r.impressions}</td><td>${(r.ctr*100).toFixed(1)}%</td><td>${r.position.toFixed(1)}</td></tr>`).join('')}</table>`}catch(e){$('#gscs').textContent=e.message}}
+function gscImport(){let n=0;gscRows.forEach(r=>{if(putRank(r.keys[0],r.position.toFixed(1),today()))n++});save();alert(n+' queries added to Ranks')}
+
+/* ---- 1. SYNC (Supabase) ---- */
+const sbC=()=>{try{return JSON.parse(lget('gs_sb')||'{}')}catch(e){return{}}};
+const sbSet=o=>lset('gs_sb',JSON.stringify({...sbC(),...o}));
+const sbMsg=t=>{const e=$('#sbs');if(e)e.textContent=t};
+function SYN(b){const c=sbC();return `<div class="card"><h2>Cloud sync (Supabase free tier)</h2><ol class="mu"><li>Create a free project at supabase.com.</li><li>Run <code>supabase.sql</code> (next to this file) in its SQL editor.</li><li>Paste Project URL + anon/publishable key, then sign up / sign in.</li></ol><p class="mu">Each login only sees its own rows (row-level security). AI keys, webhook URLs and logos are never synced. One document per account, last-write-wins — it is sync across <i>your</i> devices, not real-time team editing.</p>
+ <div class="grid"><div><label>Project URL</label><input id="sbu" value="${esc(c.url||'')}" placeholder="https://xxxx.supabase.co"></div><div><label>Anon / publishable key</label><input id="sbk" type="password" value="${esc(c.key||'')}"></div><div><label>Email</label><input id="sbe" value="${esc(c.email||'')}"></div><div><label>Password</label><input id="sbp" type="password"></div></div>
+ <div class="row"><button class="p" onclick="sbAuth('signin')">Sign in</button><button onclick="sbAuth('signup')">Sign up</button><button onclick="sbOut()">Sign out</button></div>
+ <div class="row"><button class="p" onclick="sbPush().catch(e=>sbMsg(e.message))">⬆ Push to cloud</button><button onclick="sbPull().catch(e=>sbMsg(e.message))">⬇ Pull from cloud</button><label class="chk" style="color:inherit;margin:0"><input type="checkbox" ${c.auto?'checked':''} onchange="sbSet({auto:this.checked})"> Auto-push after changes</label></div>
+ <p id="sbs" class="mu">${c.tok?'Signed in as '+esc(c.email||'')+(c.last?' · last sync '+c.last:''):'Not signed in.'}</p></div>`}
+async function sbReq(path,opt={},retry=true){const c=sbC();if(!c.url||!c.key)throw new Error('Enter project URL and key');
+ const r=await fetch(c.url.replace(/\/$/,'')+path,{...opt,headers:{apikey:c.key,'Content-Type':'application/json',...(c.tok?{Authorization:'Bearer '+c.tok}:{}),...(opt.headers||{})}});
+ if(r.status===401&&retry&&c.rt){await sbRefresh();return sbReq(path,opt,false)}
+ const t=await r.text();let j;try{j=t?JSON.parse(t):null}catch(e){j=t}
+ if(!r.ok)throw new Error((j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status));return j}
+async function sbRefresh(){const c=sbC(),r=await fetch(c.url.replace(/\/$/,'')+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:c.rt})}),j=await r.json();if(!r.ok)throw new Error('Session expired — sign in again');sbSet({tok:j.access_token,rt:j.refresh_token})}
+async function sbAuth(mode){sbSet({url:val('sbu').trim(),key:val('sbk').trim(),email:val('sbe').trim()});sbMsg('Working…');
+ try{const body=JSON.stringify({email:val('sbe').trim(),password:val('sbp')}),j=await sbReq(mode==='signup'?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body});
+  if(j.access_token){sbSet({tok:j.access_token,rt:j.refresh_token,uid:j.user.id});sbMsg('Signed in. Push or pull.')}else sbMsg('Account created — confirm the email Supabase sent, then sign in.')}catch(e){sbMsg('Error: '+e.message)}}
+function sbOut(){sbSet({tok:'',rt:'',uid:''});sbMsg('Signed out.')}
+async function sbPush(silent){const c=sbC();if(!c.tok)throw new Error('Sign in first');
+ const rem=await sbReq(`/rest/v1/gs_state?select=updated_at&user_id=eq.${c.uid}`);
+ if(rem&&rem[0]&&c.last&&Date.parse(rem[0].updated_at)>Date.parse(c.last)+1000){if(silent)throw new Error('Cloud copy is newer — pull first');if(!confirm('Cloud copy is newer than your last sync. Overwrite it?'))return}
+ const ts=new Date().toISOString();await sbReq('/rest/v1/gs_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{user_id:c.uid,data:S,updated_at:ts}])});sbSet({last:ts});sbMsg('Pushed '+ts)}
+async function sbPull(){const c=sbC();if(!c.tok)throw new Error('Sign in first');const r=await sbReq(`/rest/v1/gs_state?select=data,updated_at&user_id=eq.${c.uid}`);if(!r||!r[0]){sbMsg('No cloud data yet — push first.');return}
+ if(!confirm('Replace local data with the cloud copy from '+r[0].updated_at+'?'))return;window._pulling=1;S=r[0].data;S.businesses=S.businesses||[];save();window._pulling=0;sbSet({last:r[0].updated_at});render()}
+let _sbT;function sbAuto(){const c=sbC();if(!c.auto||!c.tok||window._pulling)return;clearTimeout(_sbT);_sbT=setTimeout(()=>sbPush(true).then(()=>{}).catch(e=>sbMsg('Auto-sync: '+e.message)),4000)}
+
+/* ---- 3. AUTO AI-VISIBILITY CHECK ---- */
+async function autoCheck(btn){const b=cur();if(!val('prompts').trim())genPrompts();const ps=val('prompts').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,15),c=AIC(),eng=PROV[c.sel].n+' (API)',h=host(b.website),nm=(b.name||'').toLowerCase(),comps=list(b.competitors);
+ btn.disabled=true;let n=0;
+ try{for(const p of ps){$('#acs').textContent=`Testing ${++n}/${ps.length}…`;window._cites=[];const r=await callAI(p,'Answer the user as a helpful assistant would, recommending specific named businesses and sources where relevant.'),lo=r.toLowerCase();
+  b.log.push({d:today(),e:eng,p,m:(nm&&lo.includes(nm))||(h&&lo.includes(h)),c:!!h&&(lo.includes(h)||(window._cites||[]).some(u=>String(u).includes(h))),k:comps.filter(x=>lo.includes(x.toLowerCase())).join(', ')});save();renderLog(b);await new Promise(r=>setTimeout(r,1200))}
+  $('#acs').textContent='Done — '+n+' prompts logged.'}catch(e){$('#acs').textContent='Stopped: '+e.message}
+ btn.disabled=false}
+
+/* ---- 12. REPORT (extended) ---- */
+function genReport(){const b=cur(),x=BR(),col=x.color||'#4f46e5',e=$('#rpt');if(!e)return;ensure(b);
+ const L=b.log,n=L.length,m=L.filter(v=>v.m).length,c=L.filter(v=>v.c).length,P=pend(b),T=b.tasks,td=today(),done=T.filter(t=>t.s==='done').length,late=T.filter(t=>t.s!=='done'&&t.due&&t.due<td).length;
+ const bar=p=>`<div class="rbar"><div style="width:${p}%;height:100%;background:${col}"></div></div>`;
+ const prof=[['Website',b.website],['Industry',b.industry],['Location',b.city],['Phone',b.phone],['Email',b.email],['Services',list(b.services).join(', ')],['Audience',b.audience]].filter(r=>r[1]);
+ const rk=Object.entries(b.ranks).map(([k,a])=>{a=[...a].sort((p,q)=>p.d<q.d?-1:1);const l=a[a.length-1],pr=a[a.length-2];return{k,p:l.p,ch:pr?+(pr.p-l.p).toFixed(1):null}}).sort((p,q)=>p.p-q.p).slice(0,10);
+ const R=b.reviews,avg=R.length?(R.reduce((s,r)=>s+(+r.stars||0),0)/R.length).toFixed(1):null,ps=b.psi[b.psi.length-1],cit=DIRS.filter(d=>b.cit[d]?.s==='Verified').length;
+ e.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid ${col};padding-bottom:12px;margin-bottom:18px"><div>${x.logo?`<img src="${x.logo}" style="max-height:56px;max-width:200px">`:`<b style="font-size:20px;color:${col}">${esc(x.agency||'')}</b>`}</div><div style="text-align:right;font:12px system-ui"><div>${new Date().toLocaleDateString()}</div><div>${esc(x.period||'')}</div></div></div>
+ <h1 style="margin:0;font:700 26px system-ui">Digital Visibility Report</h1><div style="font:15px system-ui;color:#555;margin-bottom:16px">Prepared for <b>${esc(b.name)}</b>${x.agency?` by ${esc(x.agency)}`:''}</div>
+ ${b.summary?`<div class="rsec"><h2>Executive summary</h2><p style="white-space:pre-wrap">${esc(b.summary)}</p></div>`:''}
+ <div class="rsec"><h2>Overall readiness: <span style="color:${col}">${score(b)}%</span></h2>${bar(score(b))}<table style="margin-top:12px">${Object.keys(CHECKS).map(a=>`<tr><td style="width:70px"><b>${a}</b></td><td style="width:50px">${areaScore(b,a)}%</td><td>${bar(areaScore(b,a))}</td></tr>`).join('')}</table></div>
+ ${rk.length?`<div class="rsec"><h2>Keyword rankings</h2><table><tr><th>Keyword</th><th>Position</th><th>Change</th></tr>${rk.map(r=>`<tr><td>${esc(r.k)}</td><td>${r.p}</td><td>${r.ch==null?'new':r.ch>0?'▲ '+r.ch:r.ch<0?'▼ '+-r.ch:'–'}</td></tr>`).join('')}</table></div>`:''}
+ ${ps?`<div class="rsec"><h2>Site speed (${ps.st}, ${ps.d})</h2><p>Performance <b>${ps.perf}</b> · SEO <b>${ps.seo}</b> · Accessibility <b>${ps.a11y}</b> · Best practices <b>${ps.bp}</b> · LCP ${ps.lcp||'–'} · CLS ${ps.cls||'–'}</p></div>`:''}
+ <div class="rsec"><h2>AI search visibility</h2>${n?`<p>${n} prompts tested · mentioned in <b>${Math.round(m/n*100)}%</b> · cited with a link in <b>${Math.round(c/n*100)}%</b></p>`:'<p>No AI visibility tests logged yet.</p>'}</div>
+ ${R.length?`<div class="rsec"><h2>Reputation</h2><p><b>${avg}★</b> average across ${R.length} logged reviews · ${Math.round(R.filter(r=>r.reply).length/R.length*100)}% replied to</p></div>`:''}
+ <div class="rsec"><h2>Local citations</h2><p>${cit}/${DIRS.length} directories verified</p></div>
+ ${T.length?`<div class="rsec"><h2>Work progress</h2><p>${done}/${T.length} tasks done${late?` · <b style="color:#dc2626">${late} overdue</b>`:''}</p></div>`:''}
+ <div class="rsec"><h2>Priority actions</h2>${P.slice(0,12).map(([a,t])=>`<div style="padding:3px 0">☐ <b style="color:${col}">${a}</b> — ${esc(t)}</div>`).join('')||'<p>All checklist items complete.</p>'}</div>
+ <div style="border-top:1px solid #ddd;margin-top:20px;padding-top:8px;font:11px system-ui;color:#777">${esc(x.footer||'')} ${x.contact?' · '+esc(x.contact):''}</div>`}
+function reportText(){const b=cur();ensure(b);const L=b.log,n=L.length;return `Digital Visibility Report — ${b.name}\n${BR().period||''}\n\nOverall readiness: ${score(b)}%\n${Object.keys(CHECKS).map(a=>`  ${a}: ${areaScore(b,a)}%`).join('\n')}\n${n?`AI visibility: mentioned ${Math.round(L.filter(v=>v.m).length/n*100)}% of ${n} prompts\n`:''}${b.tasks.length?`Tasks: ${b.tasks.filter(t=>t.s==='done').length}/${b.tasks.length} done\n`:''}\nTop priorities:\n${pend(b).slice(0,5).map(x=>'  - '+x[1]).join('\n')}\n\n(Full PDF attached.)\n${BR().agency||''}`}
+function mailReport(){location.href='mailto:?subject='+encodeURIComponent('Digital Visibility Report — '+cur().name)+'&body='+encodeURIComponent(reportText())}
+function dlReport(){dlText('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Report — '+esc(cur().name)+'</title><style>body{font:14px/1.5 system-ui;max-width:820px;margin:20px auto;padding:0 16px;color:#111}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:5px;text-align:left}.rbar{height:10px;background:#eee;border-radius:6px;overflow:hidden}h2{font-size:16px;margin:18px 0 8px}</style>'+$('#rpt').innerHTML,(cur().name||'report').replace(/\W+/g,'-')+'-report.html','text/html')}
+function icsReminder(){const b=cur(),d=new Date(),f=new Date(d.getFullYear(),d.getMonth()+1,1),p=n=>String(n).padStart(2,'0'),st=d.toISOString().replace(/[-:]|\.\d{3}/g,'');
+ dlText(['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//GrowthSuite//EN','BEGIN:VEVENT','UID:'+uid()+'@growthsuite','DTSTAMP:'+st,`DTSTART:${f.getFullYear()}${p(f.getMonth()+1)}01T090000`,'RRULE:FREQ=MONTHLY;BYMONTHDAY=1','SUMMARY:Send growth report - '+b.name,'DESCRIPTION:Open Growth Suite > Report > update summary > Save as PDF > email client.','END:VEVENT','END:VCALENDAR'].join('\r\n'),'monthly-report-reminder.ics','text/calendar')}
+
+render();
+</script>
+</body></html>
