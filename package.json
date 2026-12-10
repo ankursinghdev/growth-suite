@@ -1,0 +1,11 @@
+{
+  "name": "growth-suite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:scheduler && npm run test:ui",
+    "test:scheduler": "node --test \"scheduler/test/*.test.mjs\"",
+    "test:ui": "node tests/ui.test.mjs"
+  },
+  "devDependencies": { "playwright": "^1.50.0" }
+}

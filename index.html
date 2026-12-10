@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Growth Suite</title>
-<style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.biz:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+</style></head><body>
 <title>Growth Suite</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f27;--mu:#667085;--bd:#e3e6eb;--ac:#4f46e5;--ok:#16a34a;--wn:#d97706;--er:#dc2626}
@@ -50,7 +51,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const list=s=>String(s||'').split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
 const uid=()=>Math.random().toString(36).slice(2,9);
-const TABS=['Overview','Business','SEO','AEO','GEO','AIO','PPC','SMM','Publish','Local','Reviews','Links','Ranks','Rivals','Data','Tasks','Languages','AI','Report','Sync'];
+const TABS=['Overview','Business','SEO','AEO','GEO','AIO','PPC','SMM','Publish','Local','Reviews','Links','Ranks','Rivals','Data','Tasks','Languages','AI','Report','Automation','Sync'];
 const FIELDS=[['name','Business name'],['website','Website (https://…)'],['industry','Industry / niche'],['city','City / service area'],['phone','Phone'],['email','Email'],['address','Street address'],['usp','Unique selling point (short)'],['audience','Target audience'],['budget','Monthly ad budget ($)'],['facebook','Facebook URL'],['instagram','Instagram URL'],['linkedin','LinkedIn URL'],['x','X / Twitter URL'],['youtube','YouTube URL'],['gbp','Google Business Profile URL']];
 const AREAS=[['description','Description (2–3 sentences)'],['services','Services / products (one per line)'],['competitors','Competitors (one per line)'],['keywords','Seed keywords (one per line)'],['voice','Brand voice notes']];
 const CHECKS={
@@ -61,8 +62,10 @@ AIO:['Target pages already rank in top 10–20 organically','Self-contained pass
 PPC:['Conversion tracking installed and tested','Negative keyword list applied at account level','8+ unique headlines and 3+ descriptions per RSA','Sitelinks, callouts, call and location assets added','Geo-targeting set to "presence" not "interest"','Landing page matches ad message and intent','Daily budget caps and bid strategy chosen','Call tracking number configured','Search-terms report reviewed weekly','Brand campaign separated from non-brand'],
 SMM:['Profiles complete: logo, bio, link, CTA button','Consistent handle and branding on all platforms','3–5 content pillars defined','Posting cadence set (3–5/week minimum)','UTM parameters on every link','Reply to comments/DMs within 24h','Customer reviews/UGC reshared monthly','Analytics reviewed monthly; top 3 posts repeated','Pinned post / highlights show best offer']};
 let S=load();
-function load(){try{const d=JSON.parse(localStorage.getItem('gs')||'null');if(d&&d.businesses)return d}catch(e){}return{businesses:[],active:null,tab:'Overview'}}
-function save(){try{localStorage.setItem('gs',JSON.stringify(S))}catch(e){}if(typeof sbAuto==='function')sbAuto()}
+function clean(d){if(!d||!Array.isArray(d.businesses))return null;const seen=new Set();d.businesses=d.businesses.filter(b=>b&&typeof b==='object'&&!Array.isArray(b));d.businesses.forEach(b=>{if(typeof b.id!=='string'||!b.id||seen.has(b.id))b.id=Math.random().toString(36).slice(2,9);seen.add(b.id);if(typeof b.name!=='string')b.name=String(b.name??'Untitled')});d.businesses.forEach(ensure);if(!d.businesses.some(b=>b.id===d.active))d.active=d.businesses[0]?.id||null;if(typeof d.tab!=='string'||!TABS.includes(d.tab))d.tab='Overview';return d}
+function load(){try{const d=clean(JSON.parse(localStorage.getItem('gs')||'null'));if(d)return d}catch(e){}return{businesses:[],active:null,tab:'Overview'}}
+function banner(msg){let e=document.getElementById('savebar');if(!msg){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='savebar';e.setAttribute('role','alert');e.style.cssText='position:sticky;top:0;z-index:9;background:#b42318;color:#fff;padding:8px 12px;font-size:14px';document.body.prepend(e)}e.textContent=msg}
+function save(){try{S.v=2;localStorage.setItem('gs',JSON.stringify(S));banner('')}catch(e){banner('⚠ Could not save to this browser (storage full or blocked). Your latest changes are NOT stored — use Sync → Export now.')}if(typeof sbAuto==='function')sbAuto()}
 const cur=()=>S.businesses.find(b=>b.id===S.active);
 function addBiz(){const b={id:uid(),name:'New business',checks:{},faq:'',log:[],pages:'/\n/about\n/contact'};S.businesses.push(b);S.active=b.id;S.tab='Business';save();render()}
 function delBiz(){if(confirm('Delete '+cur().name+'?')){S.businesses=S.businesses.filter(b=>b.id!==S.active);S.active=S.businesses[0]?.id||null;save();render()}}
@@ -73,7 +76,11 @@ function tog(area,i,v){const b=cur();b.checks[area+i]=v;save();render()}
 function score(b){let t=0,d=0;for(const a in CHECKS)CHECKS[a].forEach((_,i)=>{t++;if(b.checks[a+i])d++});return t?Math.round(d/t*100):0}
 function areaScore(b,a){const t=CHECKS[a].length;return Math.round(CHECKS[a].filter((_,i)=>b.checks[a+i]).length/t*100)}
 function exportData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='growth-suite-backup.json';a.click()}
-function importData(el){const f=el.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.businesses)throw 0;S=d;save();render()}catch(e){alert('Invalid backup file')}})}
+function importData(el){const f=el.files[0];if(!f)return;f.text().then(t=>{let d;try{d=clean(JSON.parse(t));if(!d)throw 0}catch(e){alert('Invalid backup file — nothing was changed.');el.value='';return}
+ if(!confirm('Replace your '+S.businesses.length+' current business(es) with '+d.businesses.length+' from this file? A one-step backup of current data is kept in this browser.')){el.value='';return}
+ try{localStorage.setItem('gs_prev',JSON.stringify(S))}catch(e){}
+ S=d;save();render();el.value=''})}
+function undoImport(){try{const d=clean(JSON.parse(localStorage.getItem('gs_prev')||'null'));if(!d)return alert('No previous data stored.');if(!confirm('Restore the data from before the last import?'))return;S=d;save();render()}catch(e){alert('Could not restore.')}}
 function copy(id){const e=$('#'+id),t=e.value??e.innerText,fb=()=>{try{e.select&&e.select();document.execCommand('copy')}catch(_){}};try{navigator.clipboard.writeText(t).catch(fb)}catch(_){fb()}}
 function out(id,t){$('#'+id).value=t}
 function dl(id,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('#'+id).value]));a.download=name;a.click()}
@@ -83,13 +90,17 @@ const svc=b=>{const s=list(b.services);return s.length?s:[b.industry||'service']
 
 function renderList(){$('#bizlist').innerHTML=S.businesses.map(b=>`<div class="biz ${b.id===S.active?'on':''}" onclick="pick('${b.id}')"><span>${esc(b.name||'Untitled')}</span><span>${score(b)}%</span></div>`).join('')||'<p class="mu">No businesses yet.</p>'}
 function render(){
- renderList();const b=cur();if(b)ensure(b);
+ S.businesses.forEach(ensure);renderList();const b=cur();
  if(!b){$('#main').innerHTML=`<div class="card"><h2>Welcome</h2><p>Add your first business to begin. You can add as many as you like — each keeps its own details, checklists, FAQ drafts and AI-visibility log.</p><button class="p" onclick="addBiz()">+ Add business</button></div>`;return}
- const tabs=`<div class="tabs">${TABS.map(t=>`<button class="tab ${t===S.tab?'on':''}" onclick="setTab('${t}')">${t}</button>`).join('')}</div>`;
- const fn={Overview,Business,SEO,AEO,GEO,AIO,PPC,SMM,AI:AIT,Report:RPT,Publish:PUB,Local:LOC,Reviews:REV,Links:LNK,Ranks:RNK,Rivals:RIV,Data:DAT,Tasks:TSK,Languages:LNG,Sync:SYN}[S.tab];
- $('#main').innerHTML=`<h1 class="top">${esc(b.name)}</h1>${tabs}${fn(b)}`;
- if(S.tab==='AEO')initFaq(b);if(S.tab==='GEO')renderLog(b);if(S.tab==='Report')genReport();
+ const tabs=`<div class="tabs">${TABS.map(t=>`<button class="tab ${t===S.tab?'on':''}" aria-current="${t===S.tab?'page':'false'}" onclick="setTab('${t}')">${t}</button>`).join('')}</div>`;
+ const fn={Overview,Business,SEO,AEO,GEO,AIO,PPC,SMM,AI:AIT,Report:RPT,Publish:PUB,Local:LOC,Reviews:REV,Links:LNK,Ranks:RNK,Rivals:RIV,Data:DAT,Tasks:TSK,Languages:LNG,Automation:AUT,Sync:SYN}[S.tab];
+ let body;try{body=fn(b)}catch(e){console.error(e);body=`<div class="card" role="alert"><h2>Something went wrong in the ${esc(S.tab)} tab</h2><p class="mu">${esc(e.message)}</p><p class="mu">Your data is safe. Export a backup, then go back to Overview.</p><div class="row"><button onclick="exportData()">Export my data</button><button class="p" onclick="setTab('Overview')">Back to Overview</button></div></div>`}
+ $('#main').innerHTML=`<h1 class="top">${esc(b.name)}</h1>${tabs}${body}`;
+ try{if(S.tab==='AEO')initFaq(b);if(S.tab==='GEO')renderLog(b);if(S.tab==='Report')genReport()}catch(e){console.error(e)}
+ a11y();
 }
+function a11y(){let n=0;document.querySelectorAll('#main label:not([for])').forEach(l=>{if(l.querySelector('input,select,textarea'))return;const c=l.nextElementSibling;if(c&&/^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName)){if(!c.id)c.id='f'+(++n)+Math.random().toString(36).slice(2,6);l.htmlFor=c.id}});
+ document.querySelectorAll('#main input:not([type=hidden]):not([type=file]), #main select, #main textarea').forEach(c=>{if((c.labels&&c.labels.length)||c.getAttribute('aria-label'))return;let col='';const td=c.closest('td');if(td){const th=td.closest('table')?.rows[0]?.cells[td.cellIndex];col=th?th.textContent.trim():''}const card=c.closest('.card'),h=card&&card.querySelector('h2,h3');c.setAttribute('aria-label',[h&&h.textContent.trim(),col||c.placeholder||c.id].filter(Boolean).join(' – ')||'Field')})}
 function checklist(b,a){return `<div class="card"><h2>${a} checklist — ${areaScore(b,a)}%</h2><div class="bar"><i style="width:${areaScore(b,a)}%"></i></div>${CHECKS[a].map((c,i)=>`<label class="chk" style="font-size:14px;color:inherit"><input type="checkbox" ${b.checks[a+i]?'checked':''} onchange="tog('${a}',${i},this.checked)"> ${esc(c)}</label>`).join('')}</div>`}
 
 function Overview(b){
@@ -296,11 +307,13 @@ function RPT(b){const x=BR();return `<div class="card noprint"><h2>White-label c
 function aiSum(btn){const b=cur();aiRun(btn,'sum',`Write a 100-word client-friendly executive summary of this digital-visibility audit. Scores (% of checklist done): ${Object.keys(CHECKS).map(a=>a+' '+areaScore(b,a)+'%').join(', ')}; overall ${score(b)}%. AI mention rate: ${b.log.length?Math.round(b.log.filter(x=>x.m).length/b.log.length*100)+'%':'not tested'}. Top gaps: ${pend(b).slice(0,5).map(x=>x[1]).join('; ')}. Plain language, no jargon, no invented numbers.`)}
 const pend=b=>{const o=[];for(const a in CHECKS)CHECKS[a].forEach((c,i)=>{if(!b.checks[a+i])o.push([a,c])});return o};
 /* ================= EXTENSIONS ================= */
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const escRe=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const hit=(t,x)=>{x=String(x||'').trim();return !!x&&new RegExp('(?<![\\p{L}\\p{N}])'+escRe(x)+'(?![\\p{L}\\p{N}])','iu').test(String(t||''))};
 const val=id=>$('#'+id)?.value||'';
 const lget=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
 const lset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-function ensure(b){b.tasks??=[];b.ranks??={};b.rivals??=[];b.posts??=[];b.reviews??=[];b.cit??={};b.locs??=[];b.prospects??=[];b.psi??=[];b.faq??='';b.log??=[];b.checks??={};b.pages??='/\n/about\n/contact'}
+function ensure(b){b.tasks??=[];b.ranks??={};b.rivals??=[];b.posts??=[];b.reviews??=[];b.cit??={};b.locs??=[];b.prospects??=[];b.psi??=[];b.faq??='';b.log??=[];b.checks??={};b.sched??={enabled:false,freq:'weekly',email:'',psi:false,prompts:'',max:10};b.pages??='/\n/about\n/contact'}
 const addItem=(k,o)=>{const b=cur();b[k].push({id:uid(),...o});save();render()};
 const delItem=(k,i)=>{cur()[k].splice(i,1);save();render()};
 const setItem=(k,i,f,v)=>{cur()[k][i][f]=v;save()};
@@ -309,7 +322,7 @@ function csv(t){return t.split(/\r?\n/).filter(l=>l.trim()).map(l=>{const o=[];l
 const csvOut=rows=>rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n');
 function dlText(text,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'}));a.download=name;a.click()}
 const sel=(id,opts,v,extra)=>`<select id="${id}" ${extra||''}>${opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
-const host=u=>{try{return new URL(/^https?:/.test(u)?u:'https://'+u).hostname.replace(/^www\./,'')}catch(e){return''}};
+const host=u=>{if(!u||typeof u!=='string')return'';try{return new URL(/^https?:/.test(u)?u:'https://'+u).hostname.replace(/^www\./,'')}catch(e){return''}};
 const scCls=n=>n>=90?'pass':n>=50?'warn':'fail';
 
 /* ---- 5. TASKS ---- */
@@ -438,10 +451,10 @@ function gscImport(){let n=0;gscRows.forEach(r=>{if(putRank(r.keys[0],r.position
 const sbC=()=>{try{return JSON.parse(lget('gs_sb')||'{}')}catch(e){return{}}};
 const sbSet=o=>lset('gs_sb',JSON.stringify({...sbC(),...o}));
 const sbMsg=t=>{const e=$('#sbs');if(e)e.textContent=t};
-function SYN(b){const c=sbC();return `<div class="card"><h2>Cloud sync (Supabase free tier)</h2><ol class="mu"><li>Create a free project at supabase.com.</li><li>Run <code>supabase.sql</code> (next to this file) in its SQL editor.</li><li>Paste Project URL + anon/publishable key, then sign up / sign in.</li></ol><p class="mu">Each login only sees its own rows (row-level security). AI keys, webhook URLs and logos are never synced. One document per account, last-write-wins — it is sync across <i>your</i> devices, not real-time team editing.</p>
+function SYN(b){const c=sbC();return `<div class="card"><h2>Cloud sync (Supabase free tier)</h2><ol class="mu"><li>Create a free project at supabase.com.</li><li>Run <code>supabase.sql</code> (next to this file) in its SQL editor.</li><li>Paste Project URL + anon/publishable key, then sign up / sign in.</li></ol><p class="mu">Backups: use Export / Import in the sidebar. <button onclick="undoImport()">Undo last import</button></p><p class="mu">Each login only sees its own rows (row-level security). AI keys, webhook URLs and logos are never synced. One document per account, last-write-wins — it is sync across <i>your</i> devices, not real-time team editing.</p>
  <div class="grid"><div><label>Project URL</label><input id="sbu" value="${esc(c.url||'')}" placeholder="https://xxxx.supabase.co"></div><div><label>Anon / publishable key</label><input id="sbk" type="password" value="${esc(c.key||'')}"></div><div><label>Email</label><input id="sbe" value="${esc(c.email||'')}"></div><div><label>Password</label><input id="sbp" type="password"></div></div>
  <div class="row"><button class="p" onclick="sbAuth('signin')">Sign in</button><button onclick="sbAuth('signup')">Sign up</button><button onclick="sbOut()">Sign out</button></div>
- <div class="row"><button class="p" onclick="sbPush().catch(e=>sbMsg(e.message))">⬆ Push to cloud</button><button onclick="sbPull().catch(e=>sbMsg(e.message))">⬇ Pull from cloud</button><label class="chk" style="color:inherit;margin:0"><input type="checkbox" ${c.auto?'checked':''} onchange="sbSet({auto:this.checked})"> Auto-push after changes</label></div>
+ <div class="row"><button class="p" onclick="sbPush().catch(e=>sbMsg(e.message))">⬆ Push to cloud</button><button onclick="sbPull().catch(e=>sbMsg(e.message))">⬇ Pull from cloud</button><button onclick="sbCheck().catch(e=>sbMsg(e.message))">Check for newer cloud copy</button><label class="chk" style="color:inherit;margin:0"><input type="checkbox" ${c.auto?'checked':''} onchange="sbSet({auto:this.checked})"> Auto-push after changes</label></div>
  <p id="sbs" class="mu">${c.tok?'Signed in as '+esc(c.email||'')+(c.last?' · last sync '+c.last:''):'Not signed in.'}</p></div>`}
 async function sbReq(path,opt={},retry=true){const c=sbC();if(!c.url||!c.key)throw new Error('Enter project URL and key');
  const r=await fetch(c.url.replace(/\/$/,'')+path,{...opt,headers:{apikey:c.key,'Content-Type':'application/json',...(c.tok?{Authorization:'Bearer '+c.tok}:{}),...(opt.headers||{})}});
@@ -458,14 +471,40 @@ async function sbPush(silent){const c=sbC();if(!c.tok)throw new Error('Sign in f
  if(rem&&rem[0]&&c.last&&Date.parse(rem[0].updated_at)>Date.parse(c.last)+1000){if(silent)throw new Error('Cloud copy is newer — pull first');if(!confirm('Cloud copy is newer than your last sync. Overwrite it?'))return}
  const ts=new Date().toISOString();await sbReq('/rest/v1/gs_state?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{user_id:c.uid,data:S,updated_at:ts}])});sbSet({last:ts});sbMsg('Pushed '+ts)}
 async function sbPull(){const c=sbC();if(!c.tok)throw new Error('Sign in first');const r=await sbReq(`/rest/v1/gs_state?select=data,updated_at&user_id=eq.${c.uid}`);if(!r||!r[0]){sbMsg('No cloud data yet — push first.');return}
- if(!confirm('Replace local data with the cloud copy from '+r[0].updated_at+'?'))return;window._pulling=1;S=r[0].data;S.businesses=S.businesses||[];save();window._pulling=0;sbSet({last:r[0].updated_at});render()}
+ if(!confirm('Replace local data with the cloud copy from '+r[0].updated_at+'?'))return;const d=clean(r[0].data);if(!d){sbMsg('Cloud data is not in the expected format — nothing changed.');return}
+ if(S.businesses.some(b=>b.id===S.active)&&d.businesses.some(b=>b.id===S.active))d.active=S.active;if(TABS.includes(S.tab))d.tab=S.tab;
+ window._pulling=1;S=d;save();window._pulling=0;sbSet({last:r[0].updated_at});render()}
+async function sbCheck(){const c=sbC();if(!c.tok)throw new Error('Sign in first');const r=await sbReq(`/rest/v1/gs_state?select=updated_at&user_id=eq.${c.uid}`);if(!r||!r[0]){sbMsg('No cloud data yet.');return}
+ sbMsg(c.last&&Date.parse(r[0].updated_at)>Date.parse(c.last)+1000?'Cloud copy is NEWER ('+r[0].updated_at+') — scheduler or another device wrote to it. Pull to see it before pushing.':'Your copy is up to date.')}
 let _sbT;function sbAuto(){const c=sbC();if(!c.auto||!c.tok||window._pulling)return;clearTimeout(_sbT);_sbT=setTimeout(()=>sbPush(true).then(()=>{}).catch(e=>sbMsg('Auto-sync: '+e.message)),4000)}
+
+/* ---- AUTOMATION (server-side scheduler) ---- */
+function setSched(k,v){const b=cur();b.sched[k]=k==='max'?Math.min(25,Math.max(1,Math.round(+v)||10)):(typeof v==='string'?v.trim():v);save();if(k==='enabled'||k==='email')render()}
+function AUT(b){const s=b.sched,c=sbC(),lr=s.lastResult,bad=s.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email);
+ return `<div class="card"><h2>Automation — runs while your browser is closed</h2>
+ <p class="mu">A free GitHub Actions job signs in to <i>your</i> Supabase copy, asks your AI provider the test prompts, logs whether this business was mentioned or cited, optionally runs PageSpeed and emails a summary. Nothing here runs in the browser; this tab only stores the settings.</p>
+ ${c.tok?'':'<p class="mu" style="color:var(--wn)">⚠ You are not signed in to cloud sync. The scheduler can only see businesses you have pushed to the cloud (Sync tab).</p>'}
+ <label class="chk" style="color:inherit"><input type="checkbox" ${s.enabled?'checked':''} onchange="setSched('enabled',this.checked)"> Run scheduled checks for <b>${esc(b.name)}</b></label>
+ <div class="grid"><div><label>How often</label><select onchange="setSched('freq',this.value)">${['daily','weekly','monthly'].map(f=>`<option ${s.freq===f?'selected':''}>${f}</option>`).join('')}</select></div>
+ <div><label>Prompts per run (1–25)</label><input type="number" min="1" max="25" value="${esc(s.max||10)}" onchange="setSched('max',this.value)"></div>
+ <div><label>Email the summary to (optional)</label><input type="email" value="${esc(s.email||'')}" placeholder="you@example.com" onchange="setSched('email',this.value)">${bad?'<div class="mu" style="color:var(--er)">That does not look like an email address.</div>':''}</div></div>
+ <label class="chk" style="color:inherit"><input type="checkbox" ${s.psi?'checked':''} onchange="setSched('psi',this.checked)"> Also run PageSpeed (mobile) on ${esc(b.website||'the website — add one in Business')}</label>
+ <label>Custom prompts (one per line — leave blank to auto-generate from services, city and competitors)</label>
+ <textarea onchange="setSched('prompts',this.value)" style="min-height:90px">${esc(s.prompts||'')}</textarea>
+ <p class="mu">After changing anything here, <b>push to the cloud</b> (Sync tab) so the scheduler sees it.</p></div>
+ <div class="card"><h2>Last scheduled run</h2>${lr?`<p>${esc(lr.at||'')} · ${lr.n} prompts logged${lr.failed?' · <b style="color:var(--er)">'+lr.failed+' failed</b>':''} · mentioned ${lr.mention}% · cited ${lr.cite}%${lr.psi?' · PageSpeed ok':''}</p>${lr.error?'<p class="mu" style="color:var(--er)">First error: '+esc(lr.error)+'</p>':''}<p class="mu">Next due: ${s.enabled?(s.last?'after '+esc(s.last)+' ('+esc(s.freq)+')':'next scheduler run'):'disabled'}. Pull from the cloud to see the new log entries.</p>`:'<p class="mu">No scheduled run has finished yet. Results appear here after the first run and a Pull.</p>'}</div>
+ <div class="card"><h2>One-time setup (≈10 minutes)</h2><ol class="mu">
+ <li>Turn on <b>cloud sync</b> (Sync tab), push once, and tick <i>Auto-push</i>.</li>
+ <li>Use a GitHub repo containing this project (it has <code>scheduler/</code> and <code>.github/workflows/scheduler.yml</code>).</li>
+ <li>Repo → Settings → Secrets and variables → Actions → add secrets: <code>SB_URL</code>, <code>SB_KEY</code> (anon key), <code>SB_EMAIL</code>, <code>SB_PASSWORD</code> (your Growth Suite login), <code>AI_PROVIDER</code> (gemini / openai / anthropic / groq …), <code>AI_API_KEY</code>. Optional: <code>AI_MODEL</code>, <code>PSI_API_KEY</code>, <code>RESEND_API_KEY</code>, <code>RESEND_FROM</code>, <code>TZ_NAME</code> (e.g. Asia/Kolkata).</li>
+ <li>Actions tab → “Growth Suite scheduler” → <b>Run workflow</b> once with <i>dry run</i> ticked to test, then untick.</li></ol>
+ <p class="mu">These secrets live only in GitHub. They are never written into this app or the cloud copy. GitHub pauses scheduled workflows after 60 days without repo activity — re-enable them in the Actions tab if that happens.</p></div>`}
 
 /* ---- 3. AUTO AI-VISIBILITY CHECK ---- */
 async function autoCheck(btn){const b=cur();if(!val('prompts').trim())genPrompts();const ps=val('prompts').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,15),c=AIC(),eng=PROV[c.sel].n+' (API)',h=host(b.website),nm=(b.name||'').toLowerCase(),comps=list(b.competitors);
  btn.disabled=true;let n=0;
  try{for(const p of ps){$('#acs').textContent=`Testing ${++n}/${ps.length}…`;window._cites=[];const r=await callAI(p,'Answer the user as a helpful assistant would, recommending specific named businesses and sources where relevant.'),lo=r.toLowerCase();
-  b.log.push({d:today(),e:eng,p,m:(nm&&lo.includes(nm))||(h&&lo.includes(h)),c:!!h&&(lo.includes(h)||(window._cites||[]).some(u=>String(u).includes(h))),k:comps.filter(x=>lo.includes(x.toLowerCase())).join(', ')});save();renderLog(b);await new Promise(r=>setTimeout(r,1200))}
+  b.log.push({d:today(),e:eng,p,m:hit(r,b.name)||(!!h&&hit(r,h)),c:!!h&&(hit(r,h)||(window._cites||[]).some(u=>{const x=host(String(u)).toLowerCase();return x===h.toLowerCase()||x.endsWith('.'+h.toLowerCase())})),k:comps.filter(x=>hit(r,x)).join(', ')});save();renderLog(b);await new Promise(r=>setTimeout(r,1200))}
   $('#acs').textContent='Done — '+n+' prompts logged.'}catch(e){$('#acs').textContent='Stopped: '+e.message}
  btn.disabled=false}
 

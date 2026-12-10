@@ -1,0 +1,49 @@
+name: Growth Suite scheduler
+
+on:
+  schedule:
+    - cron: '17 3 * * *'   # daily 03:17 UTC; each business still follows its own daily/weekly/monthly setting
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (check everything, save and email nothing)'
+        type: boolean
+        default: true
+      force:
+        description: 'Ignore schedules and run every enabled business now'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: growth-suite-scheduler
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run scheduled checks
+        env:
+          SB_URL: ${{ secrets.SB_URL }}
+          SB_KEY: ${{ secrets.SB_KEY }}
+          SB_EMAIL: ${{ secrets.SB_EMAIL }}
+          SB_PASSWORD: ${{ secrets.SB_PASSWORD }}
+          AI_PROVIDER: ${{ secrets.AI_PROVIDER }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_MODEL: ${{ secrets.AI_MODEL }}
+          AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
+          PSI_API_KEY: ${{ secrets.PSI_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+          TZ_NAME: ${{ secrets.TZ_NAME }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force && '1' || '' }}
+        run: node scheduler/run.mjs
