@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: growth-suite-scheduler
@@ -30,6 +31,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install Chromium (only when the repo variable REPORT_PDF is 1)
+        if: ${{ vars.REPORT_PDF == '1' }}
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
       - name: Run scheduled checks
         env:
           SB_URL: ${{ secrets.SB_URL }}
@@ -44,6 +50,25 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM: ${{ secrets.RESEND_FROM }}
           TZ_NAME: ${{ secrets.TZ_NAME }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          REPORT_BRAND_JSON: ${{ secrets.REPORT_BRAND_JSON }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force && '1' || '' }}
         run: node scheduler/run.mjs
+      - name: Open or update a failure issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Growth Suite scheduler failed"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty' || true)
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "Failed again on $(date -u +%F): $url" || true
+          else
+            gh issue create --title "$title" --body "The scheduled run failed or finished with errors on $(date -u +%F).\n\nRun log: $url\n\nThis issue is updated if it keeps failing. Close it once fixed." || true
+          fi

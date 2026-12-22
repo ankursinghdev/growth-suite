@@ -4,6 +4,7 @@ export const list = (s) => String(s || '').split(/[\n,]+/).map((x) => x.trim()).
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function host(u) {
+  if (!u || typeof u !== 'string') return '';
   try {
     return new URL(/^https?:/i.test(u) ? u : 'https://' + u).hostname.replace(/^www\./, '').toLowerCase();
   } catch {
@@ -58,6 +59,10 @@ export function localDate(tz = 'UTC', now = new Date()) {
   } catch {
     return now.toISOString().slice(0, 10);
   }
+}
+export function addDays(d, n) {
+  const t = new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5);
+  return t.toISOString().slice(0, 10);
 }
 export const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
 
@@ -208,61 +213,12 @@ export class Supa {
   }
 }
 
-// ---------- results ----------
 export const rate = (entries, key) => (entries.length ? Math.round((entries.filter((e) => e[key]).length / entries.length) * 100) : 0);
 
-/** Merge scheduler output into a freshly read state document. Returns how many businesses changed. */
-export function applyResults(state, results, today, nowIso = new Date().toISOString()) {
-  let n = 0;
-  for (const r of results) {
-    const b = (state.businesses || []).find((x) => x.id === r.id);
-    if (!b) continue; // deleted while we ran
-    b.log = Array.isArray(b.log) ? b.log : [];
-    b.log.push(...r.log);
-    if (r.psi) {
-      b.psi = Array.isArray(b.psi) ? b.psi : [];
-      b.psi.push({ d: today, ...r.psi });
-      b.psiLast = { d: today, ...r.psi };
-    }
-    const ok = r.log.length > 0 || !!r.psi || (!r.ranAI && !r.ranPsi);
-    b.sched = {
-      ...b.sched,
-      ...(ok ? { last: today } : {}),
-      lastResult: {
-        at: nowIso, n: r.log.length, failed: r.failed, mention: rate(r.log, 'm'), cite: rate(r.log, 'c'),
-        psi: !!r.psi, error: r.errors[0] || '',
-      },
-    };
-    n++;
-  }
-  return n;
-}
-
-export function digest(b, r, today) {
-  const L = r.log;
-  const prevDates = [...new Set((b.log || []).filter((e) => /scheduled/.test(e.e) && e.d < today).map((e) => e.d))].sort();
-  const prev = prevDates.length ? (b.log || []).filter((e) => /scheduled/.test(e.e) && e.d === prevDates[prevDates.length - 1]) : [];
-  const comp = {};
-  L.forEach((e) => e.k && e.k.split(', ').forEach((c) => (comp[c] = (comp[c] || 0) + 1)));
-  const lines = [`Growth Suite scheduled check: ${b.name} (${today})`, ''];
-  if (r.ranAI) {
-    lines.push(`AI visibility: ${L.length} prompts tested · mentioned ${rate(L, 'm')}% · cited with a link ${rate(L, 'c')}%`);
-    if (prev.length) lines.push(`Previous run (${prevDates[prevDates.length - 1]}): mentioned ${rate(prev, 'm')}% · cited ${rate(prev, 'c')}%`);
-    const cs = Object.entries(comp).sort((x, y) => y[1] - x[1]);
-    if (cs.length) lines.push('Competitors appearing: ' + cs.map(([k, v]) => `${k} (${v})`).join(', '));
-    const miss = L.filter((e) => !e.m).slice(0, 5);
-    if (miss.length) lines.push('', 'Prompts where you were not mentioned:', ...miss.map((e) => ' - ' + e.p));
-  }
-  if (r.psi) lines.push('', `PageSpeed (${r.psi.st}): performance ${r.psi.perf} · SEO ${r.psi.seo} · accessibility ${r.psi.a11y} · best practices ${r.psi.bp} · LCP ${r.psi.lcp || '–'}`);
-  if (r.errors.length) lines.push('', `Problems (${r.failed} failed): ${r.errors[0]}`);
-  lines.push('', 'Open Growth Suite → Sync → Pull to see the full log.');
-  return lines.join('\n');
-}
-
-export async function sendEmail({ key, from, to, subject, text, base = 'https://api.resend.com' }, f = fetch) {
+export async function sendEmail({ key, from, to, subject, text, attachments, base = 'https://api.resend.com' }, f = fetch) {
   return http(f, base + '/emails', {
     method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [to], subject, text }),
+    body: JSON.stringify({ from, to: [to], subject, text, ...(attachments ? { attachments } : {}) }),
   });
 }
 export const validEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || ''));

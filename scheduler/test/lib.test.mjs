@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hit, detect, host, buildPrompts, customPrompts, isDue, localDate, withRetry, HttpError, applyResults, digest, validEmail, rate } from '../lib.mjs';
+import { hit, detect, host, buildPrompts, customPrompts, isDue, localDate, withRetry, HttpError, validEmail, rate } from '../lib.mjs';
+import { applyResults, digest } from '../merge.mjs';
 
 test('hit: whole-term, unicode aware, case-insensitive', () => {
   assert.equal(hit('Try Acme Plumbing today', 'Acme Plumbing'), true);
@@ -16,7 +17,8 @@ test('hit: whole-term, unicode aware, case-insensitive', () => {
 test('host normalises', () => {
   assert.equal(host('https://www.Example.com/path'), 'example.com');
   assert.equal(host('example.com'), 'example.com');
-  assert.equal(host(''), '');
+  assert.equal(host(''), ''); assert.equal(host(undefined), ''); assert.equal(host(null), ''); assert.equal(host(42), '');
+  assert.deepEqual(detect({ name: 'Acme' }, 'the word undefined appears', []), { m: false, c: false, k: '' }, 'missing website must not match the text "undefined"');
 });
 test('detect: mention, citation (subdomain ok), competitors', () => {
   const b = { name: 'Acme', website: 'https://acme.com', competitors: 'RivalCo, Other Inc' };
@@ -74,9 +76,9 @@ test('withRetry retries 429/5xx, not 4xx', async () => {
 test('applyResults merges, skips deleted, sets last only on success', () => {
   const st = { businesses: [{ id: 'a', name: 'A', log: [{ d: 'old' }], sched: { enabled: true, freq: 'daily', keep: 1 } }, { id: 'b', name: 'B', sched: { enabled: true } }] };
   const res = [
-    { id: 'a', log: [{ d: '2026-01-01', m: true, c: false }], psi: { perf: 90 }, failed: 0, errors: [], ranAI: true, ranPsi: true },
-    { id: 'gone', log: [], failed: 0, errors: [], ranAI: true },
-    { id: 'b', log: [], psi: null, failed: 3, errors: ['boom'], ranAI: true, ranPsi: false },
+    { id: 'a', log: [{ d: '2026-01-01', m: true, c: false }], psi: { perf: 90 }, failed: 0, errors: [], ranAI: true, attempted: 2, succeeded: 2 },
+    { id: 'gone', log: [], failed: 0, errors: [], ranAI: true, attempted: 1, succeeded: 0 },
+    { id: 'b', log: [], psi: null, failed: 3, errors: ['boom'], ranAI: true, attempted: 1, succeeded: 0 },
   ];
   const n = applyResults(st, res, '2026-01-01', 'NOW');
   assert.equal(n, 2);

@@ -56,8 +56,8 @@ const BAD = /undefined|NaN|\[object/;
   ok('Automation shows warning when not signed in', await page.locator('text=not signed in to cloud sync').count() === 1);
   await page.check('input[type=checkbox] >> nth=0');
   await page.selectOption('select', 'daily');
-  await page.fill('input[type=number]', '99');
-  await page.locator('input[type=number]').blur();
+  await page.fill('input[type=number] >> nth=0', '99');
+  await page.locator('input[type=number] >> nth=0').blur();
   await page.fill('input[type=email]', 'bad');
   await page.locator('input[type=email]').blur();
   let s = (await state(page)).businesses[0].sched;
@@ -66,11 +66,11 @@ const BAD = /undefined|NaN|\[object/;
   ok('invalid email flagged', await page.locator('text=does not look like an email').count() === 1);
   await page.fill('input[type=email]', 'owner@example.com'); await page.locator('input[type=email]').blur();
   ok('valid email clears warning', await page.locator('text=does not look like an email').count() === 0);
-  await page.fill('input[type=number]', '-5'); await page.locator('input[type=number]').blur();
+  await page.fill('input[type=number] >> nth=0', '-5'); await page.locator('input[type=number] >> nth=0').blur();
   ok('negative max clamps to 1', (await state(page)).businesses[0].sched.max === 1);
   await page.evaluate(() => setSched('max', 'abc'));
   ok('non-numeric max falls back to 10', (await state(page)).businesses[0].sched.max === 10);
-  await page.fill('textarea', 'Best plumber in Austin?\nIs Acme good?'); await page.locator('textarea').blur();
+  await page.getByLabel(/Custom prompts/).fill('Best plumber in Austin?\nIs Acme good?'); await page.getByLabel(/Custom prompts/).blur();
   ok('custom prompts saved', (await state(page)).businesses[0].sched.prompts.split('\n').length === 2);
   await page.evaluate(() => { cur().sched.lastResult = { at: '2026-01-01T00:00:00Z', n: 8, failed: 2, mention: 50, cite: 25, psi: true, error: '<img src=x onerror=window.__x=1>' }; cur().sched.last = '2026-01-01'; save(); render(); });
   ok('last-run summary rendered', await page.locator('text=8 prompts logged').count() === 1 && await page.locator('text=mentioned 50%').count() === 1);
@@ -265,6 +265,69 @@ const BAD = /undefined|NaN|\[object/;
   ok(`button sweep (${clicks} clicks): no undefined/NaN/[object, no crashes`, badTabs.size === 0, [...badTabs].join(' | '));
   ok('button sweep: no page errors', errs.length === 0, errs.join(' | '));
   ok('button sweep actually exercised the UI', clicks > 60, String(clicks));
+  await ctx.close();
+}
+
+// ---------- 14. self-working features: settings, alerts, site, watch, drafts, review drafts ----------
+{
+  const { ctx, page, errs } = await fresh();
+  const X = '<img src=x onerror=window.__x2=1>';
+  const biz = { id: 'a', name: 'Acme', website: 'https://acme.test', placeId: 'ChIJabcdefghij', sched: { enabled: true, freq: 'daily', last: '2026-02-03', lastResult: { at: 'now', n: 3, failed: 0, mention: 33, cite: 0, psi: true, site: 79, alerts: 2, tasks: 1, drafts: 2, reviews: 1 } },
+    alerts: [{ d: new Date().toISOString().slice(0, 10), sev: 'high', type: 't', key: 'k1', msg: 'Mention rate fell ' + X }, { d: '2020-01-01', sev: 'low', type: 't', key: 'k2', msg: 'old one' }],
+    site: { d: '2026-02-03', score: 79, counts: { high: 1, med: 1, low: 0 }, site: { robots: 'ok', sitemap: 'missing', llms: 'ok', aiBots: { GPTBot: 'blocked', ClaudeBot: 'allowed' } }, issues: [{ sev: 'high', code: 'no-https', msg: 'Not HTTPS ' + X, url: 'http://acme.test/' }] },
+    watch: { 'https://rival.test/': { title: 'Rival <b>Co</b>', d: '2026-02-03', prices: ['$99'], changes: [{ d: '2026-02-03', field: 'prices', from: '$99', to: '$79' }] } },
+    logArchive: { '2025-11': { n: 20, m: 10, c: 0 } },
+    posts: [{ id: 'p1', key: 'auto:x:0', auto: true, status: 'draft', date: '2026-02-04', platform: 'LinkedIn', text: 'Draft one', idea: 'Auto-draft: needs your review' }, { id: 'p2', status: 'draft', date: '2026-02-04', platform: 'X', text: 'mine' }],
+    reviews: [{ id: 'r1', key: 'g:1', stars: '2', platform: 'Google', date: '2026-02-02', author: 'Bob', text: 'Late', reply: '', replyDraft: 'Sorry Bob — ' + X }],
+    tasks: [{ id: 't1', title: 'Fix it', area: 'SEO', pri: 'High', s: 'todo', auto: true, akey: 'k' }, { id: 't2', title: 'Mine', area: 'SEO', pri: 'Low', s: 'todo' }] };
+  await seed(page, { businesses: [biz], active: 'a', tab: 'Overview' });
+  ok('Overview shows recent alerts (14 days) but not old ones', await page.locator('text=Recent alerts').count() === 1 && await page.locator('#main >> text=old one').count() === 0);
+  await tab(page, 'Automation');
+  const txt = await page.locator('#main').innerText();
+  ok('Automation shows alerts, site health, competitor watch, archive summary', /Alerts \(2\)/.test(txt) && /Site health: 79\/100/.test(txt) && /Competitor watch/.test(txt) && /2025-11 20 prompts \(50% mentioned\)/.test(txt));
+  ok('AI crawler blocks visible', /GPTBot 🚫/.test(txt) && /ClaudeBot ✅/.test(txt));
+  ok('last-run summary includes new counters', /site 79\/100/.test(txt) && /2 alert\(s\)/.test(txt) && /2 draft\(s\)/.test(txt) && /1 new review\(s\)/.test(txt));
+  ok('scheduler/alert/page text is escaped (no XSS)', !(await page.evaluate(() => window.__x2)) && errs.length === 0, errs.join());
+  await page.click('button[aria-label="Dismiss alert"] >> nth=0');
+  ok('dismissing an alert removes exactly that one', (await state(page)).businesses[0].alerts.length === 1);
+  // new settings persist
+  await page.locator('label:has-text("Site health monitor") input').check();
+  await page.locator('label:has-text("Pull rankings") input').check();
+  await page.locator('label:has-text("Watch new Google reviews") input').check();
+  await page.locator('label:has-text("Attach the white-label PDF") input').check();
+  await page.locator('label:has-text("Turn alerts into tasks") input').uncheck();
+  await page.fill('input[type=number] >> nth=1', '99'); await page.locator('input[type=number]').nth(1).blur();
+  await page.locator('textarea').last().fill('https://rival.test/pricing\nhttps://other.test'); await page.locator('textarea').last().blur();
+  const s = (await state(page)).businesses[0].sched;
+  ok('module toggles saved', s.site === true && s.gsc === true && s.reviews === true && s.pdf === true && s.autoTasks === false);
+  ok('drafts per run clamped to 7', s.drafts === 7, String(s.drafts)); ok('watch URLs saved', s.watch.split('\n').length === 2);
+  await page.evaluate(() => setSched('drafts', -3)); ok('negative drafts clamp to 0', (await state(page)).businesses[0].sched.drafts === 0);
+  ok('settings survive reload', await (async () => { await page.reload(); return (await state(page)).businesses[0].sched.watch.includes('rival.test'); })());
+  ok('setup text lists new secrets', /ALERT_WEBHOOK_URL[\s\S]*TELEGRAM_BOT_TOKEN[\s\S]*GSC_SERVICE_ACCOUNT_JSON[\s\S]*GOOGLE_PLACES_API_KEY/.test(await page.locator('#main').innerText()));
+  // drafts are visibly drafts and never auto-posted
+  await tab(page, 'Publish');
+  ok('auto post drafts are badged, user posts are not', await page.locator('text=auto-draft — review before posting').count() === 1);
+  ok('auto drafts stay status "draft"', (await state(page)).businesses[0].posts.filter((p) => p.auto).every((p) => p.status === 'draft'));
+  await tab(page, 'Reviews');
+  ok('review reply draft is shown separately, reply field empty', await page.locator('text=draft reply — review before posting').count() === 1 && (await state(page)).businesses[0].reviews[0].reply === '');
+  await page.click('button:has-text("Use this draft")');
+  const rv = (await state(page)).businesses[0].reviews[0];
+  ok('"Use this draft" copies it into the reply and removes the draft', /^Sorry Bob/.test(rv.reply) && rv.replyDraft === undefined);
+  await tab(page, 'Tasks');
+  ok('auto tasks carry a robot badge; user tasks do not', await page.locator('.tk:has-text("Fix it") >> text=auto').count() === 1 && await page.locator('.tk:has-text("Mine") >> text=auto').count() === 0);
+  await tab(page, 'Sync');
+  ok('Sync shows data size', /Data size: \d+ KB/.test(await page.locator('#main').innerText()));
+  ok('no page errors', errs.length === 0, errs.join());
+  await ctx.close();
+}
+
+// ---------- 15. legacy / partial data gets new defaults without losing anything ----------
+{
+  const { ctx, page, errs } = await fresh();
+  await seed(page, { businesses: [{ id: 'a', name: 'Old', sched: { enabled: true, freq: 'daily', last: '2026-01-01' }, alerts: 'junk-not-array' }], active: 'a', tab: 'Automation' });
+  const s = (await state(page)); const b = await page.evaluate(() => cur());
+  ok('partial sched keeps user values and gains new defaults', b.sched.freq === 'daily' && b.sched.last === '2026-01-01' && b.sched.site === false && b.sched.autoTasks === true && b.sched.drafts === 0 && b.sched.watch === '');
+  const bad = await page.locator('#main').innerText(); ok('malformed alerts field does not crash the tab', !/Something went wrong/.test(bad) && errs.length === 0, errs.join() + bad.slice(0, 80));
   await ctx.close();
 }
 
