@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install Chromium (only when the repo variable REPORT_PDF is 1)
         if: ${{ vars.REPORT_PDF == '1' }}
         run: |
