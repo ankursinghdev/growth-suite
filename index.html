@@ -454,6 +454,9 @@ const sbSet=o=>lset('gs_sb',JSON.stringify({...sbC(),...o}));
 const sbMsg=t=>{const e=$('#sbs');if(e)e.textContent=t};
 function SYN(b){const c=sbC();return `<div class="card"><h2>Cloud sync (Supabase free tier)</h2><ol class="mu"><li>Create a free project at supabase.com.</li><li>Run <code>supabase.sql</code> (next to this file) in its SQL editor.</li><li>Paste Project URL + anon/publishable key, then sign up / sign in.</li></ol><p class="mu">Backups: use Export / Import in the sidebar. <button onclick="undoImport()">Undo last import</button></p><p class="mu">Each login only sees its own rows (row-level security). AI keys, webhook URLs and logos are never synced. One document per account, last-write-wins — it is sync across <i>your</i> devices, not real-time team editing.</p>
  <div class="grid"><div><label>Project URL</label><input id="sbu" value="${esc(c.url||'')}" placeholder="https://xxxx.supabase.co"></div><div><label>Anon / publishable key</label><input id="sbk" type="password" value="${esc(c.key||'')}"></div><div><label>Email</label><input id="sbe" value="${esc(c.email||'')}"></div><div><label>Password</label><input id="sbp" type="password"></div></div>
+ <div class="card" style="margin:8px 0"><b>⚡ One-tap quick start</b><p class="mu">Fill URL, key, email and password above, add your business below, then tap once: it signs up (or signs in), saves the business, switches on weekly automation and auto-push, and pushes to the cloud.</p>
+ <div class="grid"><div><label>Business name</label><input id="qn" value="${esc((S.businesses[0]&&S.businesses[0].name!=='New business')?S.businesses[0].name:'')}" placeholder="Acme Plumbing"></div><div><label>Website</label><input id="qw" value="${esc((S.businesses[0]&&S.businesses[0].website)||'')}" placeholder="https://acme.example"></div></div>
+ <div class="row"><button class="p" onclick="sbQuick()">⚡ Sign up, add business &amp; push</button></div></div>
  <div class="row"><button class="p" onclick="sbAuth('signin')">Sign in</button><button onclick="sbAuth('signup')">Sign up</button><button onclick="sbOut()">Sign out</button></div>
  <div class="row"><button class="p" onclick="sbPush().catch(e=>sbMsg(e.message))">⬆ Push to cloud</button><button onclick="sbPull().catch(e=>sbMsg(e.message))">⬇ Pull from cloud</button><button onclick="sbCheck().catch(e=>sbMsg(e.message))">Check for newer cloud copy</button><label class="chk" style="color:inherit;margin:0"><input type="checkbox" ${c.auto?'checked':''} onchange="sbSet({auto:this.checked})"> Auto-push after changes</label></div>
  <p class="mu">Data size: ${Math.round(new Blob([JSON.stringify(S)]).size/1024)} KB of roughly 5,000 KB available in this browser.</p><p id="sbs" class="mu">${c.tok?'Signed in as '+esc(c.email||'')+(c.last?' · last sync '+c.last:''):'Not signed in.'}</p></div>`}
@@ -466,6 +469,14 @@ async function sbRefresh(){const c=sbC(),r=await fetch(c.url.replace(/\/$/,'')+'
 async function sbAuth(mode){sbSet({url:val('sbu').trim(),key:val('sbk').trim(),email:val('sbe').trim()});sbMsg('Working…');
  try{const body=JSON.stringify({email:val('sbe').trim(),password:val('sbp')}),j=await sbReq(mode==='signup'?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body});
   if(j.access_token){sbSet({tok:j.access_token,rt:j.refresh_token,uid:j.user.id});sbMsg('Signed in. Push or pull.')}else sbMsg('Account created — confirm the email Supabase sent, then sign in.')}catch(e){sbMsg('Error: '+e.message)}}
+async function sbQuick(){const name=val('qn').trim(),site=val('qw').trim();if(!name){sbMsg('Enter a business name first.');return}
+ if(!val('sbp')){sbMsg('Enter a password first.');return}
+ await sbAuth('signup');if(!sbC().tok)await sbAuth('signin');
+ if(!sbC().tok){sbMsg('Not signed in yet. If Supabase sent a confirmation email, confirm it, then tap this button again.');return}
+ let b=S.businesses.find(x=>x.name===name)||(S.businesses.length===1&&S.businesses[0].name==='New business'?S.businesses[0]:null);
+ if(!b){b={id:uid(),name:'',checks:{},faq:'',log:[],pages:'/\n/about\n/contact'};S.businesses.push(b)}
+ b.name=name;if(site)b.website=/^https?:\/\//i.test(site)?site:'https://'+site;ensure(b);b.sched.enabled=true;b.sched.freq='weekly';b.sched.site=!!b.website;S.active=b.id;
+ sbSet({auto:true});save();let m='';try{await sbPush();m='✅ Done. "'+name+'" is saved in the cloud with weekly automation on. Next: add the GitHub secrets, then run the workflow.'}catch(e){m='Error: '+e.message}render();sbMsg(m)}
 function sbOut(){sbSet({tok:'',rt:'',uid:''});sbMsg('Signed out.')}
 async function sbPush(silent){const c=sbC();if(!c.tok)throw new Error('Sign in first');
  const rem=await sbReq(`/rest/v1/gs_state?select=updated_at&user_id=eq.${c.uid}`);

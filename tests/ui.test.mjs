@@ -331,6 +331,43 @@ const BAD = /undefined|NaN|\[object/;
   await ctx.close();
 }
 
+// ---------- 16. one-tap quick start ----------
+{
+  const { ctx, page, errs } = await fresh();
+  const calls = [];
+  await page.route('https://sb.test/**', async (route) => {
+    const r = route.request(), u = new URL(r.url()); calls.push(r.method() + ' ' + u.pathname + u.search);
+    const j = (o, st = 200) => route.fulfill({ status: st, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(o) });
+    if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    if (u.pathname === '/auth/v1/signup') return j({ id: 'u1' });                       // email confirmation on: no token
+    if (u.pathname === '/auth/v1/token') return globalThis.__confirmed ? j({ access_token: 't', refresh_token: 'r', user: { id: 'u1' } }) : j({ msg: 'Email not confirmed' }, 400);
+    if (u.pathname === '/rest/v1/gs_state' && r.method() === 'GET') return j([]);
+    if (u.pathname === '/rest/v1/gs_state') { globalThis.__pushed = JSON.parse(r.postData())[0]; return route.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*' }, body: '' }); }
+    return j({}, 404);
+  });
+  await seed(page, { businesses: [{ id: 'n', name: 'New business' }], active: 'n', tab: 'Sync' });
+  await page.fill('#sbu', 'https://sb.test'); await page.fill('#sbk', 'k'); await page.fill('#sbe', 'a@b.test');
+  await page.click('button:has-text("Sign up, add business")');
+  ok('quick start asks for a business name first', /Enter a business name/.test(await page.locator('#sbs').innerText()));
+  await page.fill('#qn', 'Acme Plumbing'); await page.fill('#qw', 'acme.example');
+  await page.click('button:has-text("Sign up, add business")');
+  ok('quick start asks for a password first', /Enter a password/.test(await page.locator('#sbs').innerText()));
+  await page.fill('#sbp', 'pw-123456');
+  await page.click('button:has-text("Sign up, add business")'); await page.waitForTimeout(700);
+  ok('unconfirmed email: clear message, nothing pushed', /confirm it/i.test(await page.locator('#sbs').innerText()) && !globalThis.__pushed);
+  globalThis.__confirmed = true;
+  await page.click('button:has-text("Sign up, add business")'); await page.waitForTimeout(900);
+  const st = await state(page), b = st.businesses[0];
+  ok('creates the business with https website and weekly automation', st.businesses.length === 1 && b.name === 'Acme Plumbing' && b.website === 'https://acme.example' && b.sched.enabled && b.sched.freq === 'weekly' && b.sched.site === true);
+  ok('auto-push switched on', JSON.parse(await page.evaluate(() => localStorage.getItem('gs_sb'))).auto === true);
+  ok('pushed to the cloud with the new business', globalThis.__pushed && globalThis.__pushed.user_id === 'u1' && globalThis.__pushed.data.businesses[0].name === 'Acme Plumbing');
+  ok('success message shown', /Done\./.test(await page.locator('#sbs').innerText()));
+  await page.click('button:has-text("Sign up, add business")'); await page.waitForTimeout(700);
+  ok('running it again does not duplicate the business', (await state(page)).businesses.length === 1);
+  ok('no page errors', errs.length === 0, errs.join());
+  await ctx.close();
+}
+
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
